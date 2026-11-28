@@ -1,4 +1,4 @@
-import { ArrowUpRight, BadgeCheck, Bath, BedDouble, MapPin, Maximize } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, BanknoteArrowDown, Bath, BedDouble, MapPin, Maximize } from "lucide-react";
 import { formatSAR, type Property } from "@/data/properties";
 import { PropertyCardLink } from "@/components/site/PropertyCardLink";
 
@@ -47,13 +47,17 @@ export function PropertyCard({ p, locationBadge = false, cityOnly = false, showP
         </div>
       )}
       <div className={`px-1 ${p.assignedAgent ? "pt-2" : "pt-5"}`}>
-        <p className="text-2xl font-medium tracking-tight text-primary">{formatSAR(p.price)}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-2xl font-medium tracking-tight text-primary">{formatSAR(p.price)}</p>
+          <span className="shrink-0 text-sm text-muted-foreground">{p.type}</span>
+        </div>
         <h3 className="mt-1 line-clamp-2 text-lg font-medium leading-snug tracking-tight">{p.title}</h3>
         {showPaymentSummary ? (
-          <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <BanknoteArrowDown className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <span>Down payment: {downPaymentPercent}%</span>
             <span>Remaining: {remainingPercent}%</span>
-          </p>
+          </div>
         ) : (
           <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{p.district}, {p.city}</p>
         )}

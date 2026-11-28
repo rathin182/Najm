@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     const listings = await prisma.listing.findMany({
       where: isAdmin ? {} : { status: "LIVE" },
       orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-      include: { media: { orderBy: { position: "asc" } } },
+      include: { media: { orderBy: { position: "asc" } }, agent: true },
     });
     // return Response.json(listings.map(listingToProperty));
     return Response.json(listings.map(listingToProperty), { headers: cacheHeaders(isAdmin) });

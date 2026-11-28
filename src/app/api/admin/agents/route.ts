@@ -16,6 +16,7 @@ const agentSchema = z.object({
   whatsapp: z.string().trim().max(40).nullable().optional(),
   email: z.string().trim().email().max(254),
   address: z.string().trim().min(1).max(300),
+  languages: z.array(z.string().trim().min(1).max(80)).max(30).default([]),
   description: z.string().trim().max(1000).nullable().optional(),
   image: z.string().trim().max(2000).nullable().optional(),
 });
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
     whatsapp: parsed.data.whatsapp ?? null,
     email: parsed.data.email,
     address: parsed.data.address,
+    languages: [...new Set(parsed.data.languages.map((language) => language.trim()).filter(Boolean))],
     description: parsed.data.description ?? null,
     image: parsed.data.image ?? null,
   };

@@ -7,7 +7,7 @@ export async function GET() {
   const listings = await prisma.listing.findMany({
     where: { status: "LIVE", featured: true },
     orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }, { id: "asc" }],
-    include: { media: { orderBy: { position: "asc" } } },
+    include: { media: { orderBy: { position: "asc" } }, agent: true },
   });
 
   // return Response.json(listings.map(listingToProperty));

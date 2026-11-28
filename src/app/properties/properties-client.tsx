@@ -253,12 +253,12 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
 
           <section>
             {error && <div role="alert" className="mb-6 rounded-2xl bg-destructive/10 p-5 text-sm text-destructive">{error}<button onClick={() => { const requestId = ++requestRef.current; setError(""); setLoading(true); void fetchPage(1, false, requestId).catch((cause) => setError(cause instanceof Error ? cause.message : "Properties could not be loaded.")).finally(() => setLoading(false)); }} className="ml-3 underline">Retry</button></div>}
-            {items.length ? <div className="grid gap-x-7 gap-y-14 sm:grid-cols-2 xl:grid-cols-3">{items.map((property) => <PropertyCard key={property.id} p={property} />)}</div> : !loading && !error ? <div className="rounded-[1.5rem] bg-cream p-12 text-center"><p className="display-md">No matches — yet.</p><p className="mt-3 text-base text-muted-foreground">Try widening your filters, or ask us about off-market homes.</p></div> : loading && <div className="grid gap-x-7 gap-y-14 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }, (_, index) => <div key={index} className="aspect-[4/3.4] animate-pulse rounded-[1.75rem] bg-cream" />)}</div>}
+            {items.length ? <div className="grid gap-x-7 gap-y-14 sm:grid-cols-2 xl:grid-cols-3">{items.map((property) => <PropertyCard key={property.id} p={property} locationBadge showPaymentSummary />)}</div> : !loading && !error ? <div className="rounded-[1.5rem] bg-cream p-12 text-center"><p className="display-md">No matches — yet.</p><p className="mt-3 text-base text-muted-foreground">Try widening your filters, or ask us about off-market homes.</p></div> : loading && <div className="grid gap-x-7 gap-y-14 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }, (_, index) => <div key={index} className="aspect-[4/3.4] animate-pulse rounded-[1.75rem] bg-cream" />)}</div>}
             {showEmpty && recommended.length > 0 && (
               <div className="mt-14">
                 <h2 className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Recommended Properties</h2>
                 <div className="mt-6 grid gap-x-7 gap-y-14 sm:grid-cols-2 xl:grid-cols-3">
-                  {recommended.map((property) => <PropertyCard key={property.id} p={property} />)}
+                  {recommended.map((property) => <PropertyCard key={property.id} p={property} locationBadge showPaymentSummary />)}
                 </div>
               </div>
             )}

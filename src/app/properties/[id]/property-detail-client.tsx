@@ -45,6 +45,7 @@ function AgentCard({ p, onSubmitEnquiry, onRequestCallback }: { p: Property; onS
         </div>
       </div>
       {agent?.description && <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{agent.description}</p>}
+      {agent?.languages?.length ? <p className="mt-3 text-sm text-muted-foreground"><span className="font-medium text-foreground">Languages:</span> {agent.languages.join(", ")}</p> : null}
       <div className={`mt-4 grid gap-2 ${agent?.whatsapp ? "grid-cols-3" : "grid-cols-2"}`}>
         {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-2 text-sm font-medium hover:bg-cream"><Phone className="h-4 w-4" />Call</a>}
         {agent?.whatsapp && <a href={`https://wa.me/${agent.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-2 text-sm font-medium hover:bg-cream"><MessageCircle className="h-4 w-4" />WhatsApp</a>}
@@ -348,12 +349,12 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
               </ul>
             </Block>
 
-            <Block title="Property plan" rest=" & downpayment">
+            <Block title="Property plan" >
               <div className="rounded-[2rem] bg-primary p-6 text-primary-foreground">
                 <p className="text-lg opacity-80">Typical purchase structure</p>
                 <p className="mt-2 text-sm opacity-75">Estimated downpayment: <span className="font-semibold text-white">{formatSAR(p.price * (p.status === "Off-plan" ? 0.1 : 0.2))}</span></p>
                 <div className="mt-4 space-y-3">
-                  {d.plan.map(([k, v]) => (
+                  {d.plan.filter(([k]) => k.toLowerCase() !== "bank financing").map(([k, v]) => (
                     <div key={k} className="flex items-center justify-between rounded-2xl bg-primary-foreground/10 px-5 py-4">
                       <span>{k}</span><span className="text-2xl font-medium">{v}</span>
                     </div>

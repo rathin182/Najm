@@ -147,6 +147,7 @@ export function Nav() {
           {/* <a href="/#projects" className={link}>Giga Projects</a> */}
           <Link href="/destinations" onClick={(event) => { event.preventDefault(); navigateWithLoader("/destinations"); }} className={`${link} ${pathname === "/destinations" ? (scrolled ? "bg-background/70" : "bg-white/20") : ""}`}>Destinations</Link>
           <Link href="/knowledge" onClick={(event) => { event.preventDefault(); navigateWithLoader("/knowledge"); }} className={`${link} ${pathname === "/knowledge" ? (scrolled ? "bg-background/70" : "bg-white/20") : ""}`}>Knowledge Hub</Link>
+          <Link href="/agents" onClick={(event) => { event.preventDefault(); navigateWithLoader("/agents"); }} className={`${link} ${pathname.startsWith("/agents") ? (scrolled ? "bg-background/70" : "bg-white/20") : ""}`}>Agents</Link>
           <Link href="/about" onClick={(event) => { event.preventDefault(); navigateWithLoader("/about"); }} className={`${link} ${pathname === "/about" ? (scrolled ? "bg-background/70" : "bg-white/20") : ""}`}>About</Link>
           <Link href="/contact" onClick={(event) => { event.preventDefault(); navigateWithLoader("/contact"); }} className={`${link} ${pathname === "/contact" ? (scrolled ? "bg-background/70" : "bg-white/20") : ""}`}>Contact</Link>
         </div>
@@ -168,6 +169,7 @@ export function Nav() {
           <a href="/#vault" onClick={() => setOpen(false)}>Invest</a>
           <Link href="/destinations" onClick={(event) => { event.preventDefault(); navigateWithLoader("/destinations"); }}>Destinations</Link>
           <Link href="/knowledge" onClick={(event) => { event.preventDefault(); navigateWithLoader("/knowledge"); }}>Knowledge Hub</Link>
+          <Link href="/agents" onClick={(event) => { event.preventDefault(); navigateWithLoader("/agents"); }}>Agents</Link>
           <Link href="/about" onClick={(event) => { event.preventDefault(); navigateWithLoader("/about"); }}>About</Link>
           <Link href="/contact" onClick={(event) => { event.preventDefault(); navigateWithLoader("/contact"); }}>Contact</Link>
         </div>
@@ -276,6 +278,7 @@ export function Footer() {
     { label: "Investment Vault", href: "/#vault" },
     { label: "Giga Projects", href: "/#projects" },
     { label: "Knowledge Hub", href: "/knowledge" },
+    { label: "Find an agent", href: "/agents" },
   ];
   const company = [
     { label: "About us", href: "/about" },

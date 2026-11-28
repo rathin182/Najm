@@ -372,7 +372,7 @@ function Home() {
             </Link>
           </div>
           <div className="mt-16 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
-            {featuredProjects.map((p) => <PropertyCard key={`project-${p.id}`} p={p} />)}
+            {featuredProjects.map((p) => <PropertyCard key={`project-${p.id}`} p={p} locationBadge cityOnly showPaymentSummary />)}
           </div>
         </div>
       </section>}
@@ -387,7 +387,7 @@ function Home() {
             </Link>
           </div>
           <div className="mt-16 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
-            {featuredProperties.map((p) => <PropertyCard key={`property-${p.id}`} p={p} />)}
+            {featuredProperties.map((p) => <PropertyCard key={`property-${p.id}`} p={p} locationBadge showPaymentSummary />)}
           </div>
         </div>
       </section>}

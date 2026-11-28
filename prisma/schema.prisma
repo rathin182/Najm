@@ -401,6 +401,7 @@ model Agent {
   whatsapp         String?  @db.VarChar(40)
   email            String   @db.VarChar(254)
   address          String   @db.VarChar(300)
+  languages        String[] @default([])
   description      String?  @db.VarChar(1000)
   image            String?
   createdAt        DateTime @default(now())

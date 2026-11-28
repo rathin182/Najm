@@ -35,7 +35,7 @@ export function listingToProperty(listing: ListingWithMedia): AdminProperty {
       id: listing.agent.id, name: listing.agent.name, role: listing.agent.role, age: listing.agent.age,
       experienceYears: listing.agent.experienceYears, review: listing.agent.review,
       verified: listing.agent.verified, phone: listing.agent.phone, whatsapp: listing.agent.whatsapp,
-      email: listing.agent.email,
+      email: listing.agent.email, languages: listing.agent.languages ?? [],
       description: listing.agent.description, image: listing.agent.image,
     } } : {}),
   };

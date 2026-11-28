@@ -141,13 +141,13 @@ html.lenis, html.lenis body { height: auto; }
   color: var(--primary);
   font-size: 1.2em;
   line-height: 0.9;
-  letter-spacing: -0.3rem;
+  letter-spacing: 0.01em;
   padding: 0 0.06em;
 }
 
 @media (max-width: 639px) {
   .fancy {
-    letter-spacing: -0.025em;
+    letter-spacing: 0.01em;
     margin-inline-end: 0.08em;
   }
 }

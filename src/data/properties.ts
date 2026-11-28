@@ -27,7 +27,7 @@ export type Property = {
   agentId?: string;
   assignedAgent?: {
     id: string; name: string; role: string; age: number; experienceYears: number; review: number | null;
-    verified: boolean; phone: string; whatsapp: string | null; email: string;
+    verified: boolean; phone: string; whatsapp: string | null; email: string; languages: string[];
     description: string | null; image: string | null;
   };
   investment?: { yield: number; label: string };

@@ -172,7 +172,7 @@ export async function queryListingsPage(searchParams: URLSearchParams, isAdmin: 
       orderBy,
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: { media: { where: { kind: "IMAGE", status: "READY" }, orderBy: { position: "asc" }, take: 1 } },
+      include: { media: { where: { kind: "IMAGE", status: "READY" }, orderBy: { position: "asc" }, take: 1 }, agent: true },
     }),
     prisma.listing.count({ where }),
     getFilterOptions(),

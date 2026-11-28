@@ -159,14 +159,6 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
     { icon: Building2, label: "Developer", value: d.developer },
     { icon: FileCheck2, label: "Title deed", value: d.deed },
   ];
-  const costs = [
-    ["Asking price", formatSAR(p.price)],
-    ["Price per m²", formatSAR(d.pricePerM2)],
-    ["Real estate transaction tax (5%)", formatSAR(d.tax)],
-    ["Brokerage fee (2.5%)", formatSAR(d.fee)],
-    ["Est. monthly mortgage*", formatSAR(d.mortgage)],
-  ];
-
   return (
     <main className="px-4 pb-28 pt-28 md:px-6">
       <div className="mx-auto w-full max-w-[1680px]">
@@ -356,29 +348,19 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
               </ul>
             </Block>
 
-            {/* Cost and Payment */}
-            {/* <Block title="Costs" rest=" & payment">
-              <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
-                <div className="rounded-[2rem] bg-cream p-6">
-                  {costs.map(([k, v]) => (
-                    <div key={k} className="flex items-center justify-between gap-4 py-3 text-base md:text-lg">
-                      <span className="text-muted-foreground">{k}</span><span className="font-medium">{v}</span>
+            <Block title="Property plan" rest=" & downpayment">
+              <div className="rounded-[2rem] bg-primary p-6 text-primary-foreground">
+                <p className="text-lg opacity-80">Typical purchase structure</p>
+                <p className="mt-2 text-sm opacity-75">Estimated downpayment: <span className="font-semibold text-white">{formatSAR(p.price * (p.status === "Off-plan" ? 0.1 : 0.2))}</span></p>
+                <div className="mt-4 space-y-3">
+                  {d.plan.map(([k, v]) => (
+                    <div key={k} className="flex items-center justify-between rounded-2xl bg-primary-foreground/10 px-5 py-4">
+                      <span>{k}</span><span className="text-2xl font-medium">{v}</span>
                     </div>
                   ))}
-                  <p className="mt-2 text-sm text-muted-foreground">*80% financing over 25 years at 5.5%. Indicative only.</p>
-                </div>
-                <div className="rounded-[2rem] bg-primary p-6 text-primary-foreground">
-                  <p className="text-lg opacity-80">{p.status === "Off-plan" ? "Developer payment plan" : "Typical purchase structure"}</p>
-                  <div className="mt-4 space-y-3">
-                    {d.plan.map(([k, v]) => (
-                      <div key={k} className="flex items-center justify-between rounded-2xl bg-primary-foreground/10 px-5 py-4">
-                        <span>{k}</span><span className="text-2xl font-medium">{v}</span>
-                      </div>
-                    ))}
-                  </div>
                 </div>
               </div>
-            </Block> */}
+            </Block>
 
             <Block title="Location">
               <div className="grid gap-4 md:grid-cols-[1.5fr_1fr]">

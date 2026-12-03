@@ -1,414 +1,620 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Property } from "@/data/properties";
-import { ArrowLeft, BadgeCheck, Bath, BedDouble, Building2, Calendar, Car, Compass, Download, FileCheck2, Home, Layers, Mail, MapPin, Maximize, MessageCircle, Phone, Sofa, Star, Trees } from "lucide-react";
+import {
+  Bath,
+  BedDouble,
+  Car,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  MapPin,
+  Maximize,
+  MessageCircle,
+  Phone,
+  X,
+} from "lucide-react";
 import { formatSAR, propertyDetails } from "@/data/properties";
 import { buildBrochureHtml } from "@/lib/brochure-template";
 import { EnquiryForm } from "@/components/site/EnquiryForm";
 import { PropertyCard } from "@/components/site/PropertyCard";
 import { PropertyCardLink } from "@/components/site/PropertyCardLink";
-import { useLiquidGlass, useReveal } from "@/components/site/motion";
-import { DynamicIcon, type IconName } from "lucide-react/dynamic";
-import { normalizeAmenity } from "@/lib/property-amenities";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
-const DEFAULT_AGENT = { name: "Lama Al-Qahtani", phone: "+966110000000" };
-
-/** WhatsApp-style avatar colour, stable per name. */
-const avatarColor = (name: string) => {
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) % 360;
-  return `hsl(${h} 45% 42%)`;
+type Pair = [string, string];
+type DetailData = {
+  developer?: string;
+  deed?: string;
+  handover?: string;
+  state?: string;
+  parking?: number;
+  plan?: Pair[];
+  nearby?: Pair[];
+  features?: { heading: string; items: { label: string; value: string }[] }[];
+  floorPlans?: string[];
+  projectName?: string;
+  ownershipType?: string;
+  buyerEligibility?: string;
 };
 
-/** Shows the assigned agent profile, with legacy listing details as a compatibility fallback. */
-function AgentCard({ p, onSubmitEnquiry, onRequestCallback }: { p: Property; onSubmitEnquiry: () => void; onRequestCallback: () => void }) {
-  const details = (p as { details?: { agentName?: string; agentPhone?: string } }).details;
-  const agent = p.assignedAgent;
-  const name = agent?.name || details?.agentName?.trim() || DEFAULT_AGENT.name;
-  const phone = agent?.phone || details?.agentPhone?.trim() || (details?.agentName?.trim() ? "" : DEFAULT_AGENT.phone);
-  const initial = ([...name][0] ?? "?").toUpperCase();
-  return (
-    <section className="mt-4 rounded-[2rem] border border-border/70 bg-background p-5 shadow-soft" aria-label="Listing agent">
-      <div className="flex items-center gap-4">
-        {agent?.image ? <img src={agent.image} alt={name} className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-full object-cover" /> : <span aria-hidden="true" className="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full text-2xl font-medium text-white" style={{ backgroundColor: avatarColor(name) }}>{initial}</span>}
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-semibold underline decoration-foreground/30 underline-offset-2">{name}</h2>
-          <p className="text-sm text-muted-foreground">{agent?.role || "Listing agent"}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            {agent?.review != null && <span className="inline-flex items-center gap-1 font-medium text-foreground"><Star className="h-4 w-4 fill-current text-amber-500" />{agent.review.toFixed(1)}</span>}
-            <span className={`inline-flex items-center gap-1 ${agent?.verified ? "text-primary" : "text-muted-foreground"}`}>
-              {agent?.verified && <BadgeCheck className="h-4 w-4" />}{agent?.verified ? "Verified agent" : "Not verified"}
-            </span>
-          </div>
-        </div>
-      </div>
-      {agent?.description && <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{agent.description}</p>}
-      {agent?.languages?.length ? <p className="mt-3 text-sm text-muted-foreground"><span className="font-medium text-foreground">Languages:</span> {agent.languages.join(", ")}</p> : null}
-      <div className={`mt-4 grid gap-2 ${agent?.whatsapp ? "grid-cols-3" : "grid-cols-2"}`}>
-        {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-2 text-sm font-medium hover:bg-cream"><Phone className="h-4 w-4" />Call</a>}
-        {agent?.whatsapp && <a href={`https://wa.me/${agent.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-2 text-sm font-medium hover:bg-cream"><MessageCircle className="h-4 w-4" />WhatsApp</a>}
-        {agent?.email && <a href={`mailto:${agent.email}`} aria-label="Email agent" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-2 text-sm font-medium hover:bg-cream"><Mail className="h-4 w-4" /><span>Email</span></a>}
-      </div>
-      <div className="mt-4 grid gap-3">
-        {/* {phone && <button type="button" onClick={onRequestCallback} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-ink px-4 text-sm font-semibold text-ink-foreground hover:bg-primary"><Phone className="h-4 w-4" />Request a callback</button>} */}
-        <button type="button" onClick={onSubmitEnquiry} className="min-h-12 rounded-md border border-border px-4 text-sm font-medium hover:bg-cream">Submit enquiry</button>
-      </div>
-    </section>
-  );
-}
+const DEFAULT_AGENT = { name: "Najm Estates", phone: "+966110000000" };
+const moneyUSD = (sar: number) =>
+  `USD ${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.round(sar / 3.75))} approx.`;
 
-export default function PropertyDetailClient({ initialProperty }: { initialProperty: Property }) {  const p = initialProperty.images.length > 0 ? initialProperty : { ...initialProperty, images: ["/images/hero.jpg"] };
-  const d = propertyDetails(p);
-  const savedFeatures = (p as Property & { details?: { features?: unknown } }).details?.features;
-  const featureGroups = Array.isArray(savedFeatures)
-    ? savedFeatures.filter((group): group is { heading: string; items: { label: string; value: string }[] } =>
-        Boolean(
-          group &&
-          typeof group === "object" &&
-          "heading" in group &&
-          typeof group.heading === "string" &&
-          "items" in group &&
-          Array.isArray(group.items),
-        ),
-      ).map((group) => ({
-        heading: group.heading,
-        items: group.items.filter((item): item is { label: string; value: string } =>
-          Boolean(
-            item &&
-            typeof item === "object" &&
-            "label" in item &&
-            typeof item.label === "string" &&
-            "value" in item &&
-            typeof item.value === "string" &&
-            (item.label.trim() || item.value.trim()),
-          ),
-        ),
-      })).filter((group) => group.heading.trim() && group.items.length > 0)
-    : [];
-  const inv = (p as { details?: { annualRent?: number; priceGrowth5yr?: number; serviceCharge?: number } }).details;
-  const savedRent = inv?.annualRent;
-  const annualRent = savedRent && savedRent > 0 ? savedRent : Math.round(p.price * ((p.investment?.yield ?? 0) / 100));
+export default function PropertyDetailClient({ initialProperty }: { initialProperty: Property }) {
+  const p = initialProperty.images.length
+    ? initialProperty
+    : { ...initialProperty, images: ["/images/hero.jpg"] };
+  const details = ((p as Property & { details?: DetailData }).details ?? {}) as DetailData;
+  const agent = p.assignedAgent;
+  const phone = agent?.phone || DEFAULT_AGENT.phone;
+  const whatsapp = agent?.whatsapp || phone;
+  const phoneHref = `tel:${phone.replace(/[^+\d]/g, "")}`;
+  const whatsappHref = `https://wa.me/${whatsapp.replace(/\D/g, "")}`;
+  const gallery = p.images;
   const [active, setActive] = useState(0);
-  const thumbnailStrip = useRef<HTMLDivElement>(null);
-  const previousActive = useRef(0);
-  const [related, setRelated] = useState<Property[]>([]);
+  const [lightbox, setLightbox] = useState(false);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
-  const [enquiryMode, setEnquiryMode] = useState<"enquiry" | "callback">("enquiry");
+  const [related, setRelated] = useState<Property[]>([]);
   const countedSlug = useRef("");
-  useReveal([p.id]);
-  useEffect(() => {
-    const strip = thumbnailStrip.current;
-    const thumbnail = strip?.querySelector<HTMLButtonElement>(`[data-thumbnail-index="${active}"]`);
-    if (!strip || !thumbnail) return;
-    const stripRect = strip.getBoundingClientRect();
-    const thumbnailRect = thumbnail.getBoundingClientRect();
-    const scrollingBackward = active < previousActive.current;
-    const nextScrollLeft = scrollingBackward
-      ? strip.scrollLeft + thumbnailRect.right - stripRect.right
-      : strip.scrollLeft + thumbnailRect.left - stripRect.left;
-    strip.scrollTo({ left: nextScrollLeft, behavior: "smooth" });
-    previousActive.current = active;
-  }, [active]);
+  const touchStart = useRef<number | null>(null);
+  const brochureDetails = propertyDetails(p);
+  const paymentRows = useMemo(
+    () =>
+      Array.isArray(details.plan)
+        ? details.plan.filter(
+            (row) => Array.isArray(row) && row.length > 1 && row[0].trim() && row[1].trim(),
+          )
+        : [],
+    [details.plan],
+  );
+  const specs = [
+    { icon: BedDouble, label: "Beds", value: p.beds ? String(p.beds) : "—" },
+    { icon: Maximize, label: "Built-up area", value: `${p.area.toLocaleString()} m²` },
+    { icon: Bath, label: "Baths", value: p.baths ? String(p.baths) : "—" },
+    {
+      icon: Car,
+      label: "Parking",
+      value: typeof details.parking === "number" ? String(details.parking) : null,
+    },
+  ].filter((item) => item.value !== null);
+
   useEffect(() => {
     if (countedSlug.current === p.id) return;
     countedSlug.current = p.id;
-    void fetch(`/api/listing-views?propertySlug=${encodeURIComponent(p.id)}`, { cache: "no-store" })
-      .then((response) => { if (!response.ok && countedSlug.current === p.id) countedSlug.current = ""; })
-      .catch(() => { if (countedSlug.current === p.id) countedSlug.current = ""; });
+    void fetch(`/api/listing-views?propertySlug=${encodeURIComponent(p.id)}`, {
+      cache: "no-store",
+    }).catch(() => {});
   }, [p.id]);
   useEffect(() => {
     let cancelled = false;
-    void fetch("/api/listings?paginated=1&page=1&pageSize=3")
-      .then(async (response) => response.ok ? response.json() as Promise<{ items: Property[] }> : { items: [] })
-      .then((data) => { if (!cancelled) setRelated(data.items); })
-      .catch(() => { });
-    return () => { cancelled = true; };
-  }, [p.id]);
-  useLiquidGlass(".lg-detail", { frost: 1.5, refraction: 0.006, bevelDepth: 0.06, bevelWidth: 0.1 });
+    void fetch("/api/listings?paginated=1&page=1&pageSize=4")
+      .then((response) =>
+        response.ok ? (response.json() as Promise<{ items: Property[] }>) : { items: [] },
+      )
+      .then((data) => {
+        if (!cancelled) setRelated(data.items.filter((item) => item.id !== p.id).slice(0, 4));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [p.id, agent?.phone]);
 
   const downloadBrochure = () => {
-    const html = buildBrochureHtml(p, d, window.location.origin);
-    const w = window.open("", "_blank");
-    if (w) {
-      w.document.open();
-      w.document.write(html);
-      w.document.close();
+    const html = buildBrochureHtml(p, brochureDetails, window.location.origin);
+    const win = window.open("", "_blank");
+    if (win) {
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
     } else {
       const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${p.id}-brochure.html`;
-      a.click();
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${p.id}-brochure.html`;
+      anchor.click();
       URL.revokeObjectURL(url);
     }
-    void fetch("/api/brochure-downloads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ propertySlug: p.id }), keepalive: true }).catch(() => { });
+    void fetch("/api/brochure-downloads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ propertySlug: p.id }),
+      keepalive: true,
+    }).catch(() => {});
   };
+  const moveGallery = (delta: number) =>
+    setActive((current) => (current + delta + gallery.length) % gallery.length);
+  const location = [p.district, p.city].filter(Boolean).join(", ");
+  const nearby = Array.isArray(details.nearby)
+    ? details.nearby.filter((row) => row?.[0]?.trim() && row?.[1]?.trim())
+    : [];
+  const floorPlans = Array.isArray(details.floorPlans) ? details.floorPlans.filter(Boolean) : [];
 
-  const facts = [
-    { icon: Maximize, label: "Built-up area", value: `${p.area} m²` },
-    { icon: Trees, label: "Plot size", value: `${d.plot} m²` },
-    { icon: BedDouble, label: "Bedrooms", value: p.beds || "—" },
-    { icon: Bath, label: "Bathrooms", value: p.baths },
-    { icon: Car, label: "Parking", value: d.parking },
-    { icon: Layers, label: "Levels", value: d.floors },
-    { icon: Home, label: "Type", value: p.type },
-    { icon: Calendar, label: "Completion", value: `${p.year} · ${p.status}` },
-    { icon: Sofa, label: "Furnishing", value: d.furnishing },
-    { icon: Compass, label: "Facing", value: d.facing },
-    { icon: Building2, label: "Developer", value: d.developer },
-    { icon: FileCheck2, label: "Title deed", value: d.deed },
-  ];
   return (
-    <main className="px-4 pb-28 pt-28 md:px-6">
-      <div className="mx-auto w-full max-w-[1680px]">
-        <PropertyCardLink href="/properties" className="inline-flex items-center gap-2 text-lg text-muted-foreground hover:text-primary">
-          <ArrowLeft className="h-5 w-5" /> All properties
+    <main className="min-h-screen px-4 pb-28 pt-28 md:px-9 lg:pb-20">
+      <div className="mx-auto w-full max-w-[1460px]">
+        <PropertyCardLink
+          href="/properties"
+          className="text-sm text-muted-foreground hover:text-primary"
+        >
+          ← Properties
         </PropertyCardLink>
 
-        {/* Gallery and enquiry panel */}
-        <div className="mt-1 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_420px]">
-          <div className="min-w-0">
-            <div className="relative aspect-[16/10] min-h-0 overflow-hidden rounded-[2rem] bg-cream lg:aspect-[16/9]">
-              <img key={active} src={p.images[active]} alt={p.title} className="h-full w-full object-cover animate-in fade-in duration-700" />
-            </div>
-            <div ref={thumbnailStrip} className="mt-3 flex gap-3 overflow-x-auto scrollbar-hidden pb-2">
-              {p.images.map((img, imageIndex) => {
-                return (
-                  <button key={`${img}-${imageIndex}`} data-thumbnail-index={imageIndex} onClick={() => setActive(imageIndex)} aria-label={`View photo ${imageIndex + 1}`} aria-current={imageIndex === active ? "true" : undefined} className={`group relative aspect-[4/3] w-32 shrink-0 overflow-hidden rounded-[1.25rem] bg-cream sm:w-40 lg:w-48 ${imageIndex === active ? "outline outline-2 outline-primary outline-offset-[-2px]" : ""}`}>
-                    <img src={img} alt={`${p.title} view ${imageIndex + 1}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        <header className="py-5 sm:py-7">
+          {details.projectName && (
+            <p className="mb-1 text-sm font-medium text-primary">{details.projectName}</p>
+          )}
+          <h1 className="text-[clamp(36px,4.5vw,56px)] font-medium leading-[1.05] tracking-[-0.055em] text-primary">
+            {p.title}
+          </h1>
+          <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+            <MapPin className="h-4 w-4 text-primary" />
+            {location || "Location not provided"}
+            <span>·</span>
+            <span className="rounded-full bg-cream px-3 py-1 text-xs font-medium text-foreground">
+              {p.status}
+            </span>
+          </p>
+        </header>
+
+        <div className="grid items-start gap-6 lg:grid-cols-[1.7fr_1fr]">
+          <section aria-label="Property gallery" className="min-w-0">
+            <div className="relative h-[clamp(250px,37vw,500px)] overflow-hidden rounded-2xl bg-cream">
+              <button
+                type="button"
+                onClick={() => setLightbox(true)}
+                onTouchStart={(event) => {
+                  touchStart.current = event.touches[0]?.clientX ?? null;
+                }}
+                onTouchEnd={(event) => {
+                  const end = event.changedTouches[0]?.clientX;
+                  if (
+                    touchStart.current !== null &&
+                    end !== undefined &&
+                    Math.abs(end - touchStart.current) > 45
+                  )
+                    moveGallery(end < touchStart.current ? 1 : -1);
+                  touchStart.current = null;
+                }}
+                className="h-full w-full cursor-zoom-in"
+                aria-label="Enlarge property photo"
+              >
+                <img
+                  key={gallery[active]}
+                  src={gallery[active]}
+                  alt={`${p.title}, photo ${active + 1}`}
+                  className="h-full w-full object-cover"
+                />
+              </button>
+              <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-primary">
+                {p.status}
+              </span>
+              <span className="absolute right-4 top-4 rounded-full bg-black/55 px-3 py-1.5 text-xs text-white">
+                {active + 1} / {gallery.length}
+              </span>
+              {gallery.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous photo"
+                    onClick={() => moveGallery(-1)}
+                    className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-foreground shadow"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
                   </button>
-                );
-              })}
+                  <button
+                    type="button"
+                    aria-label="Next photo"
+                    onClick={() => moveGallery(1)}
+                    className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-foreground shadow"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
             </div>
-            <div className="mt-5 rounded-[2rem] bg-cream p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setActive(0)}
+                className="rounded-lg bg-cream px-3 py-2 text-xs font-medium text-primary"
+              >
+                Main photo
+              </button>
+              <button
+                type="button"
+                onClick={() => setLightbox(true)}
+                className="rounded-lg bg-cream px-3 py-2 text-xs font-medium text-primary"
+              >
+                View all photos
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  document.getElementById("floor-plans")?.scrollIntoView({ behavior: "smooth" })
+                }
+                className="rounded-lg bg-cream px-3 py-2 text-xs font-medium text-primary"
+              >
+                Floor plan
+              </button>
+            </div>
+          </section>
+
+          <aside className="grid gap-3 rounded-2xl border border-border p-5 sm:p-6">
+            <p className="text-sm text-muted-foreground">Asking price</p>
+            <p className="mt-1 text-2xl font-semibold tracking-tight text-primary">
+              {formatSAR(p.price)}
+            </p>
+            <p className="text-xs text-muted-foreground">{moneyUSD(p.price)}</p>
+            <div className="mt-4 rounded-lg bg-cream p-3 text-sm">
+              {paymentRows.length ? (
+                <>
+                  <p className="mb-2 font-semibold">Payment plan</p>
+                  {paymentRows.map(([label, amount]) => (
+                    <p
+                      key={label}
+                      className="flex justify-between gap-3 border-t border-border/60 py-2"
+                    >
+                      <span>{label}</span>
+                      <span className="font-medium">{amount}</span>
+                    </p>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold">Payment plan</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Ask the advisor for confirmed payment terms.
+                  </p>
+                </>
+              )}
+            </div>
+            <div className="mt-4 border-t border-border pt-4">
+              <p className="text-xs text-muted-foreground">Assigned Property Advisor</p>
+              <div className="mt-2 flex items-center gap-3">
+                {agent?.image ? (
+                  <img src={agent.image} alt="" className="h-10 w-10 rounded-full object-cover" />
+                ) : (
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-cream font-semibold text-primary">
+                    {(agent?.name || "N").slice(0, 1)}
+                  </span>
+                )}
                 <div>
-                  <p className="text-sm text-muted-foreground">Asking price</p>
-                  <p className="mt-1 text-2xl font-medium tracking-tight">{formatSAR(p.price)}</p>
+                  <p className="text-sm font-semibold">{agent?.name || "Najm Estates"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {agent?.role || "Property advisor"}
+                  </p>
                 </div>
-                <button onClick={downloadBrochure} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                  <Download className="h-4 w-4" /> Download brochure
+              </div>
+              <div className="mt-3 grid gap-2">
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  WhatsApp
+                </a>
+                <a
+                  href={phoneHref}
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-primary px-3 text-sm font-medium text-primary"
+                >
+                  <Phone className="h-4 w-4" />
+                  Call Advisor
+                </a>
+                <button
+                  type="button"
+                  onClick={downloadBrochure}
+                  className="inline-flex min-h-9 items-center justify-center gap-2 text-xs font-medium text-primary hover:underline"
+                >
+                  <Download className="h-4 w-4" />
+                  Download Brochure
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEnquiryOpen(true)}
+                  className="min-h-9 rounded-lg border border-border text-xs font-medium hover:bg-cream"
+                >
+                  Request property information
                 </button>
               </div>
-              <p className="mt-4 flex items-start gap-2 border-t border-foreground/10 pt-4 text-sm text-muted-foreground">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <span>{[p.district, p.city].filter(Boolean).join(", ") || "Location not provided"}</span>
-              </p>
             </div>
-          </div>
-          <aside className="w-full lg:sticky lg:top-28 lg:self-start">
-            <AgentCard
-              p={p}
-              onSubmitEnquiry={() => { setEnquiryMode("enquiry"); setEnquiryOpen(true); }}
-              onRequestCallback={() => { setEnquiryMode("callback"); setEnquiryOpen(true); }}
-            />
-            <Dialog open={enquiryOpen} onOpenChange={setEnquiryOpen}>
-              <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overflow-x-hidden rounded-[1.75rem] border-none bg-white p-0 shadow-2xl [&>button]:right-5 [&>button]:top-5 [&>button]:rounded-full [&>button]:bg-white/15 [&>button]:p-2 [&>button]:text-white [&>button]:opacity-100 [&>button]:ring-offset-0 [&>button]:hover:bg-white/25 [&>button]:focus:ring-white">
-                <div className="bg-primary px-7 pb-7 pt-8 text-primary-foreground sm:px-8">
-                  <DialogHeader className="space-y-0 text-left">
-                    <p className="mb-3 text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-primary-foreground/65">
-                      {enquiryMode === "callback" ? "Callback request" : "Property enquiry"}
-                    </p>
-                    <DialogTitle className="max-w-[85%] text-2xl font-semibold leading-tight tracking-tight text-primary-foreground sm:text-3xl">
-                      {enquiryMode === "callback" ? "Request a callback" : "Enquire about this property"}
-                    </DialogTitle>
-                    <DialogDescription className="mt-3 max-w-md text-sm leading-6 text-primary-foreground/80 sm:text-base">
-                      Arrange a private viewing or request information about <span className="font-medium text-white">{p.title}</span>.
-                    </DialogDescription>
-                  </DialogHeader>
-                </div>
-                <div className="px-6 py-6 sm:px-8 sm:py-8">
-                  <EnquiryForm
-                    cta={enquiryMode === "callback" ? "Request callback" : "Submit enquiry"}
-                    defaultMessage={enquiryMode === "callback" ? `Please call me back regarding ${p.title}.` : `I'm interested in ${p.title}.`}
-                    propertyId={p.id}
-                    propertyTitle={p.title}
-                    onSuccess={() => setEnquiryOpen(false)}
-                  />
-                </div>
-              </DialogContent>
-            </Dialog>
           </aside>
+        </div>
 
-        <div className="mt-10 lg:col-start-1">
-          <div className="min-w-0">
-            <h1 className="display-lg"><span className="fancy">{p.title.split(" ")[0]}</span> {p.title.split(" ").slice(1).join(" ")}</h1>
-            <p className="mt-4 text-xl text-muted-foreground">{p.short}</p>
-            {/* <button onClick={downloadBrochure} className="mt-6 inline-flex min-h-12 items-center gap-3 rounded-full bg-primary px-7 py-3 text-base font-medium text-primary-foreground transition-colors hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-              <Download className="h-5 w-5" /> Download brochure
-            </button> */}
-            {/* {p.investment && (
-              <div className="mt-8 flex flex-wrap items-center gap-6 rounded-[2rem] bg-primary p-6 text-primary-foreground md:p-8">
-                <p className="display-md">{p.investment.yield}%</p>
-                <div>
-                  <p className="text-lg">Estimated annual rental yield</p>
-                  <p className="opacity-75">{p.investment.label}</p>
+        <section
+          aria-label="Property specifications"
+          className="mt-5 grid grid-cols-2 rounded-xl bg-cream p-4 text-center sm:grid-cols-4"
+        >
+          {specs.map(({ icon: Icon, label, value }) => (
+            <div
+              key={label}
+              className="flex flex-col items-center border-r border-border/70 px-2 last:border-0"
+            >
+              <span className="flex items-center gap-2 text-primary">
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="text-xl font-semibold">{value}</span>
+              </span>
+              <span className="text-xs text-muted-foreground">{label}</span>
+            </div>
+          ))}
+        </section>
+
+        <div className="mt-5 max-w-[1000px]">
+          <section className="border-b border-border py-6">
+            <h2 className="mb-3 text-2xl font-medium tracking-tight text-primary">
+              Property Specifications
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              <span className="rounded-full bg-cream px-3 py-1.5 text-sm">{p.type}</span>
+              <span className="rounded-full bg-cream px-3 py-1.5 text-sm">{p.status}</span>
+              <span className="rounded-full bg-cream px-3 py-1.5 text-sm">{p.area} m²</span>
+            </div>
+            <details className="mt-4">
+              <summary className="cursor-pointer font-semibold text-primary">
+                Additional specifications
+              </summary>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {[
+                  ["Bedrooms", p.beds ? String(p.beds) : ""],
+                  ["Bathrooms", p.baths ? String(p.baths) : ""],
+                  ["Parking", typeof details.parking === "number" ? String(details.parking) : ""],
+                  ["Developer", details.developer || ""],
+                ]
+                  .filter((item): item is [string, string] => Boolean(item[1]))
+                  .map(([label, value]) => (
+                    <p
+                      key={label}
+                      className="flex justify-between rounded-lg bg-cream px-4 py-3 text-sm"
+                    >
+                      <span>{label}</span>
+                      <strong>{value}</strong>
+                    </p>
+                  ))}
+              </div>
+            </details>
+          </section>
+          <section className="border-b border-border py-6">
+            <h2 className="mb-3 text-2xl font-medium tracking-tight text-primary">
+              Property Overview
+            </h2>
+            <p className="leading-7 text-muted-foreground">{p.description || p.short}</p>
+          </section>
+          <section className="border-b border-border py-6">
+            <h2 className="mb-3 text-2xl font-medium tracking-tight text-primary">Payment Plan</h2>
+            {paymentRows.length ? (
+              <div className="rounded-xl bg-cream p-4 sm:p-5">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {paymentRows.map(([label, amount]) => (
+                    <div key={label}>
+                      <small className="text-muted-foreground">{label}</small>
+                      <p className="font-semibold text-primary">{amount}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="my-4 h-2 overflow-hidden rounded-full bg-[#d8dfd7]">
+                  <div className="h-full w-3/4 bg-primary" />
                 </div>
               </div>
-            )} */}
-
-            <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-              {facts.map((f) => (
-                <div key={f.label} className="rounded-[1.5rem] bg-primary/[0.06] p-5" data-reveal>
-                  <f.icon className="h-6 w-6 text-primary" />
-                  <p className="mt-5 text-lg font-medium">{f.value}</p>
-                  <p className="text-sm text-muted-foreground">{f.label}</p>
-                </div>
-              ))}
-            </div>
-
-            <Block title="About" rest=" this home">
-              <p className="text-lg leading-relaxed text-muted-foreground">{p.description}</p>
-              <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-                Built by {d.developer} and completed to {p.status === "Ready" ? "move-in condition" : `handover in ${p.year}`}, the home faces {d.facing.toLowerCase()} for balanced daylight through the day. It comes {d.furnishing.toLowerCase()}, with {d.parking} covered parking spaces and a verified title deed ({d.deed}).
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Payment terms to be confirmed with the property advisor.
               </p>
-            </Block>
-
-            <Block title="Space" rest=" & layout">
-              <table className="w-full border-collapse text-left text-sm sm:text-base">
-                <tbody>
-                  {d.rooms.map(([r, v], i) => (
-                    <tr key={`${r}-${i}`} className="border-b border-border last:border-b-0">
-                      <th scope="row" className="w-1/2 py-4 pr-4 font-normal text-muted-foreground">{r}</th>
-                      <td className="py-4 pl-4 font-medium text-foreground">{v}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Block>
-
-            {featureGroups.length > 0 && (
-              <Block title="Property" rest=" Info" accentLast>
-                <div className="space-y-7">
-                  {featureGroups.map((group, groupIndex) => (
-                    <div key={`${group.heading}-${groupIndex}`}>
-                      <h3 className="border-b border-border pb-3 text-xl font-medium">{group.heading}</h3>
-                      <table className="w-full border-collapse text-left text-sm sm:text-base">
-                        <tbody>
-                          {group.items.map((item, itemIndex) => (
-                            <tr key={`${item.label}-${itemIndex}`} className="border-b border-border last:border-b-0">
-                              <th scope="row" className="w-1/2 py-4 pr-4 font-normal text-muted-foreground">{item.label}</th>
-                              <td className="py-4 pl-4 font-medium text-foreground">{item.value}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ))}
-                </div>
-              </Block>
             )}
-
-            {p.investment && (
-              <Block title="Investment" rest=" snapshot">
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                  {[
-                    ["Est. annual rent", formatSAR(annualRent)],
-                    ["Gross yield", `${p.investment!.yield}%`],
-                    typeof inv?.priceGrowth5yr === "number" ? ["5-yr price growth", `${inv.priceGrowth5yr > 0 ? "+" : ""}${inv.priceGrowth5yr}%`] : null,
-                    inv?.serviceCharge && inv.serviceCharge > 0 ? ["Service charge", `${formatSAR(inv.serviceCharge)}/yr`] : null,
-                  ].filter((c): c is string[] => c !== null).map(([k, v]) => (
-                    <div key={k} className="rounded-[1.75rem] bg-ink p-6 text-ink-foreground">
-                      <p className="text-2xl font-medium tracking-tight">{v}</p>
-                      <p className="mt-2 text-sm opacity-70">{k}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 rounded-[2rem] bg-cream p-6">
-                  <p className="text-lg font-medium">{p.district} price trend (SAR/m²)</p>
-                  <div className="mt-6 flex h-40 items-end gap-3">
-                    {[0.72, 0.76, 0.81, 0.85, 0.9, 0.95, 1].map((h, i) => (
-                      <div key={i} className="flex flex-1 flex-col items-center gap-2">
-                        <div className="w-full rounded-t-xl bg-primary" style={{ height: `${h * 100}%`, opacity: 0.45 + h * 0.55 }} />
-                        <span className="text-xs text-muted-foreground">{2020 + i}</span>
-                      </div>
+          </section>
+          <section id="floor-plans" className="border-b border-border py-6">
+            <h2 className="mb-3 text-2xl font-medium tracking-tight text-primary">Floor Plans</h2>
+            {floorPlans.length > 0 ? (
+              <div className="flex gap-3 overflow-x-auto py-3">
+                {floorPlans.map((src, index) => (
+                  <button
+                    type="button"
+                    key={src}
+                    onClick={() => {
+                      setActive(index);
+                      setLightbox(true);
+                    }}
+                    className="block w-64 shrink-0 rounded-lg bg-cream p-2"
+                  >
+                    <img
+                      src={src}
+                      alt={`${p.title} floor plan ${index + 1}`}
+                      className="h-44 w-full object-contain"
+                    />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Floor plan image to be supplied for this property.
+              </p>
+            )}
+          </section>
+          {p.amenities.length > 0 && (
+            <section className="border-b border-border py-6">
+              <h2 className="mb-3 text-2xl font-medium tracking-tight text-primary">
+                Amenities & Features
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {p.amenities.map((amenity, index) => (
+                  <span key={index} className="rounded-full bg-cream px-3 py-1.5 text-sm">
+                    {typeof amenity === "string" ? amenity : amenity.name}
+                  </span>
+                ))}
+              </div>
+              {details.features?.map((group) => (
+                <div key={group.heading} className="mt-4">
+                  <h3 className="font-medium">{group.heading}</h3>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    {group.items.map((item) => (
+                      <p
+                        key={item.label}
+                        className="flex justify-between rounded-lg bg-cream px-4 py-3 text-sm"
+                      >
+                        <span>{item.label}</span>
+                        <span>{item.value}</span>
+                      </p>
                     ))}
                   </div>
                 </div>
-              </Block>
-            )}
-
-            <Block title="Documents" rest=" & compliance">
-              <div className="grid gap-3 sm:grid-cols-2">
-                {[["Title deed", d.deed], ["REGA advertising licence", `AD-${7100 + p.id.length * 37}`], ["Building permit", `BP-${p.year}-${400 + p.id.length}`], ["Escrow account", p.status === "Off-plan" ? "Wafi-registered" : "Not required"]].map(([k, v]) => (
-                  <div key={k} className="flex items-center justify-between gap-4 rounded-2xl bg-primary/[0.06] px-5 py-4">
-                    <span className="flex items-center gap-3"><FileCheck2 className="h-5 w-5 text-primary" />{k}</span><span className="font-medium">{v}</span>
-                  </div>
-                ))}
-              </div>
-            </Block>
-
-            <Block title="Amenities">
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {p.amenities.map((value, index) => {
-                  const amenity = normalizeAmenity(value);
-                  return <li key={`${amenity.name}-${index}`} className="flex items-center gap-3 rounded-2xl bg-cream px-5 py-4 text-lg"><DynamicIcon name={amenity.icon as IconName} className="h-5 w-5 shrink-0 text-primary" />{amenity.name}</li>;
-                })}
-              </ul>
-            </Block>
-
-            <Block title="Property plan" >
-              <div className="rounded-[2rem] bg-primary p-6 text-primary-foreground">
-                <p className="text-lg opacity-80">Typical purchase structure</p>
-                <p className="mt-2 text-sm opacity-75">Estimated downpayment: <span className="font-semibold text-white">{formatSAR(p.price * (p.status === "Off-plan" ? 0.1 : 0.2))}</span></p>
-                <div className="mt-4 space-y-3">
-                  {d.plan.filter(([k]) => k.toLowerCase() !== "bank financing").map(([k, v]) => (
-                    <div key={k} className="flex items-center justify-between rounded-2xl bg-primary-foreground/10 px-5 py-4">
-                      <span>{k}</span><span className="text-2xl font-medium">{v}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Block>
-
-            <Block title="Location">
-              <div className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
-                <div className="relative h-[380px] overflow-hidden rounded-[2rem] bg-cream">
-                  <iframe
-                    title={`Map of ${p.district}, ${p.city}`}
-                    src={`https://maps.google.com/maps?q=${d.lat},${d.lng}&z=14&output=embed`}
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    className="h-full w-full grayscale-[35%]"
-                  />
-                </div>
-                <div className="rounded-[2rem] bg-primary/[0.06] p-6">
-                  <p className="flex items-center gap-2 text-lg font-medium"><MapPin className="h-5 w-5 text-primary" />{p.district}, {p.city}</p>
-                  <ul className="mt-4">
-                    {d.nearby.map(([k, v]) => (
-                      <li key={k} className="flex items-center justify-between py-2.5 text-base">
-                        <span className="text-muted-foreground">{k}</span><span className="font-medium text-primary">{v}</span>
+              ))}
+            </section>
+          )}
+          <section className="border-b border-border py-6">
+            <h2 className="mb-3 text-2xl font-medium tracking-tight text-primary">
+              Location & Connectivity
+            </h2>
+            <div className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
+              <iframe
+                title={`Map of ${location}`}
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(location)}&z=13&output=embed`}
+                loading="lazy"
+                className="h-64 w-full rounded-xl"
+              />
+              <div className="rounded-xl bg-cream p-4">
+                <p className="flex items-center gap-2 font-medium text-primary">
+                  <MapPin className="h-4 w-4" />
+                  {location || "Location not provided"}
+                </p>
+                {nearby.length ? (
+                  <ul className="mt-3 divide-y divide-border">
+                    {nearby.map(([name, distance]) => (
+                      <li key={name} className="flex justify-between py-2 text-sm">
+                        <span>{name}</span>
+                        <strong>{distance}</strong>
                       </li>
                     ))}
                   </ul>
-                </div>
+                ) : (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    Nearby landmarks and verified travel times to be confirmed.
+                  </p>
+                )}
               </div>
-            </Block>
-
-          </div>
-
+            </div>
+          </section>
+          <section className="border-b border-border py-6">
+            <h2 className="mb-3 text-2xl font-medium tracking-tight text-primary">
+              Ownership & Property Details
+            </h2>
+            <div className="space-y-2">
+              {[
+                ["Developer & project information", details.developer || details.projectName],
+                [
+                  "Ownership and buyer eligibility",
+                  details.ownershipType || details.buyerEligibility,
+                ],
+                ["Handover & licensing", details.handover || details.deed],
+              ].map(([label, value]) => (
+                <details key={label}>
+                  <summary className="cursor-pointer font-semibold text-primary">{label}</summary>
+                  <p className="py-2 text-sm text-muted-foreground">
+                    {value || "Verified information to be supplied."}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </section>
         </div>
 
-        <section className="mt-28 lg:col-start-1">
-          <h2 className="display-lg"><span className="fancy">Similar</span> homes</h2>
-          <div className="mt-14 grid gap-x-8 gap-y-16 md:grid-cols-2 lg:grid-cols-3">
-            {related.filter((x) => x.id !== p.id).slice(0, 3).map((x) => <PropertyCard key={x.id} p={x} />)}
+        <section className="mt-12">
+          <div className="flex items-end justify-between gap-4">
+            <h2 className="text-2xl font-semibold">Similar Properties</h2>
+            <PropertyCardLink href="/properties" className="text-sm font-medium text-primary">
+              View all
+            </PropertyCardLink>
+          </div>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {related.map((item) => (
+              <PropertyCard key={item.id} p={item} />
+            ))}
           </div>
         </section>
-        </div>
       </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-border bg-white/95 p-3 backdrop-blur lg:hidden">
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white"
+        >
+          <MessageCircle className="h-4 w-4" />
+          WhatsApp
+        </a>
+        <a
+          href={phoneHref}
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-primary px-4 text-sm font-semibold text-primary"
+        >
+          <Phone className="h-4 w-4" />
+          Call
+        </a>
+      </div>
+
+      <Dialog open={lightbox} onOpenChange={setLightbox}>
+        <DialogContent className="max-w-6xl border-0 bg-black p-2 [&>button]:text-white">
+          <DialogTitle className="sr-only">{p.title} photo gallery</DialogTitle>
+          <div className="relative flex min-h-[50vh] items-center justify-center">
+            <button
+              type="button"
+              onClick={() => setLightbox(false)}
+              className="absolute right-2 top-2 z-10 rounded-full bg-black/60 p-2 text-white"
+              aria-label="Close gallery"
+            >
+              <X />
+            </button>
+            <img
+              src={gallery[active]}
+              alt={`${p.title}, photo ${active + 1}`}
+              className="max-h-[82vh] max-w-full object-contain"
+            />
+            {gallery.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => moveGallery(-1)}
+                  aria-label="Previous photo"
+                  className="absolute left-2 rounded-full bg-black/60 p-2 text-white"
+                >
+                  <ChevronLeft />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveGallery(1)}
+                  aria-label="Next photo"
+                  className="absolute right-2 rounded-full bg-black/60 p-2 text-white"
+                >
+                  <ChevronRight />
+                </button>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={enquiryOpen} onOpenChange={setEnquiryOpen}>
+        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white">
+          <DialogHeader>
+            <DialogTitle>Enquire about this property</DialogTitle>
+            <DialogDescription>Request more information about {p.title}.</DialogDescription>
+          </DialogHeader>
+          <EnquiryForm
+            cta="Submit enquiry"
+            defaultMessage={`I'm interested in ${p.title}.`}
+            propertyId={p.id}
+            propertyTitle={p.title}
+            onSuccess={() => setEnquiryOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
-
-function Block({ title, rest = "", accentLast = false, children }: { title: string; rest?: string; accentLast?: boolean; children: React.ReactNode }) {
-  return (
-    <section className="mt-16" data-reveal>
-      <h2 className="display-md mb-6">{accentLast ? <>{title}<span className="fancy">{rest}</span></> : <><span className="fancy">{title}</span>{rest}</>}</h2>
-      {children}
-    </section>
-  );
-}
-

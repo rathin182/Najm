@@ -71,3 +71,4 @@ export function PropertyCard({ p, locationBadge = false, cityOnly = false, showP
     </PropertyCardLink>
   );
 }
+

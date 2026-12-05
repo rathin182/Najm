@@ -75,7 +75,7 @@ function ProfileCard({ agent, onView }: { agent: Agent; onView: (agent: Agent) =
   const meetingMessage = `Hello, I would like to arrange an online meeting with ${agent.name}.`;
   return (
     <article
-      className="overflow-hidden rounded-[1.5rem] border border-border/70 bg-background p-3 shadow-sm"
+      className="flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-border/70 bg-background p-3 shadow-sm"
       data-reveal
     >
       <div className="relative aspect-[4/3] overflow-hidden rounded-[1.1rem] bg-[#e8eee8]">
@@ -99,31 +99,33 @@ function ProfileCard({ agent, onView }: { agent: Agent; onView: (agent: Agent) =
           </span>
         )}
       </div>
-      <div className="p-3">
+      <div className="flex flex-1 flex-col p-3">
         <h3 className="text-xl font-medium">{agent.name}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{agent.role}</p>
-        {agent.specialization && (
-          <p className="mt-3 text-sm">
-            <span className="text-muted-foreground">Specialization</span>
-            <span className="mt-0.5 block font-medium">{agent.specialization}</span>
-          </p>
-        )}
-        {agent.markets.length > 0 && (
-          <p className="mt-2 text-sm">
-            <span className="text-muted-foreground">Markets covered</span>
-            <span className="mt-0.5 block font-medium">{agent.markets.join(", ")}</span>
-          </p>
-        )}
-        {agent.languages.length > 0 && (
-          <p className="mt-2 flex gap-2 text-sm">
-            <Languages className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            <span>
-              <span className="text-muted-foreground">Languages</span>
-              <span className="mt-0.5 block font-medium">{agent.languages.join(", ")}</span>
-            </span>
-          </p>
-        )}
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-3 min-h-[6.5rem] space-y-2 text-sm">
+          {agent.specialization && (
+            <p>
+              <span className="text-muted-foreground">Specialization</span>
+              <span className="mt-0.5 block font-medium">{agent.specialization}</span>
+            </p>
+          )}
+          {agent.markets.length > 0 && (
+            <p>
+              <span className="text-muted-foreground">Markets covered</span>
+              <span className="mt-0.5 block font-medium">{agent.markets.join(", ")}</span>
+            </p>
+          )}
+          {agent.languages.length > 0 && (
+            <p className="flex gap-2">
+              <Languages className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span>
+                <span className="text-muted-foreground">Languages</span>
+                <span className="mt-0.5 block font-medium">{agent.languages.join(", ")}</span>
+              </span>
+            </p>
+          )}
+        </div>
+        <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
           {whatsApp ? (
             <a
               href={whatsappLink(whatsApp)}

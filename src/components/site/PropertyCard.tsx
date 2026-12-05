@@ -34,7 +34,7 @@ export function PropertyCard({
   const duration = details?.handover?.trim();
   const parking = details?.parking;
   const highlights = (p.short || "")
-    .split(/[.!;]+/)
+    .split(/[.!;|\u2022]+/)
     .map((item) => item.trim())
     .filter(Boolean)
     .slice(0, 3);
@@ -62,7 +62,7 @@ export function PropertyCard({
             loading="lazy"
             width={1024}
             height={800}
-            className="h-full w-full rounded-[1.35rem] object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="h-full w-full rounded-[1.35rem] object-cover transition-transform duration-500 group-hover:scale-[1.03] p-1"
           />
           <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
             <span
@@ -79,26 +79,26 @@ export function PropertyCard({
           </div>
         </PropertyCardLink>
       </div>
-      <div className="flex min-h-[15.25rem] flex-col p-3 sm:p-3.5">
+      <div className="flex min-h-[20rem] flex-col p-3 sm:p-3.5">
         <PropertyCardLink href={href} className="block">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="truncate text-lg font-semibold leading-tight tracking-tight text-primary sm:text-xl">
+            <p className="truncate text-2xl font-bold leading-tight tracking-tight text-primary sm:text-3xl">
               {formatSAR(p.price)}
             </p>
-            <span className="shrink-0 text-xs text-muted-foreground">{p.type}</span>
+            <span className="shrink-0 text-sm text-muted-foreground">{p.type}</span>
           </div>
-          <p className="text-[10px] leading-tight text-muted-foreground">{moneyUSD(p.price)}</p>
-          <h3 className="mt-0.5 line-clamp-1 text-sm font-semibold leading-tight sm:text-[15px]">
+          <p className="text-sm leading-tight text-muted-foreground">{moneyUSD(p.price)}</p>
+          <h3 className="mt-3 line-clamp-1 text-lg font-semibold leading-tight sm:text-xl">
             {p.title}
           </h3>
           {details?.projectName && (
-            <p className="line-clamp-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+            <p className="line-clamp-1 text-md uppercase tracking-wide text-muted-foreground">
               {details.projectName}
             </p>
           )}
         </PropertyCardLink>
         {hasPropertyDetails && (
-          <div className="mt-2 flex min-h-5 items-center justify-between gap-1 text-[9px] text-muted-foreground sm:text-[10px]">
+          <div className="mt-3 flex min-h-5 items-center justify-between gap-1 text-sm text-muted-foreground sm:text-md font-semibold">
             {p.beds > 0 && (
               <span className="flex items-center gap-1 whitespace-nowrap">
                 <BedDouble className="h-3.5 w-3.5 text-primary" />
@@ -126,7 +126,7 @@ export function PropertyCard({
           </div>
         )}
         {hasPaymentDetails && (
-          <div className="mt-2 flex overflow-hidden rounded-full bg-cream text-center text-[9px] font-semibold text-primary sm:text-[10px]">
+          <div className="mt-2 flex overflow-hidden rounded-full bg-cream text-center text-sm font-semibold text-primary sm:text-md">
             <span className="flex-1 px-2 py-1.5">
               {downPayment ? `${downPayment} Down Payment` : ""}
             </span>
@@ -134,27 +134,26 @@ export function PropertyCard({
             {duration && <span className="flex-1 px-2 py-1.5">{duration}</span>}
           </div>
         )}
-        {hasHighlights && (
-          <div className="mt-2 flex flex-wrap content-start gap-1 border-b border-border/50 pb-2">
-            {highlights.map((highlight) => (
-              <span
-                key={highlight}
-                className="rounded-full bg-cream px-2 py-1 text-[9px] leading-tight text-muted-foreground"
-              >
-                {highlight}
+        <div className="mt-2 min-h-[3.5rem] flex flex-wrap content-start items-start gap-y-1 border-b border-border/50 pb-2 text-sm leading-tight text-muted-foreground">
+          {hasHighlights &&
+            highlights.map((highlight, idx) => (
+              <span key={`${highlight}-${idx}`} className="inline-flex items-center">
+                {idx > 0 && (
+                  <span className="mx-2 select-none text-muted-foreground/70" aria-hidden="true">
+                    •
+                  </span>
+                )}
+                <span>{highlight}</span>
               </span>
             ))}
-          </div>
-        )}
-        <div
-          className={`flex items-center gap-2 ${hasHighlights ? "mt-2 border-t border-border/50 pt-2" : "mt-3 border-t border-border/50 pt-2"}`}
-        >
+        </div>
+        <div className="mt-auto flex h-18 shrink-0 items-center gap-2 border-t border-border/50 pt-2">
           {advisor?.image ? (
             <img
               src={advisor.image}
               alt={advisor.name}
               loading="lazy"
-              className="h-11 w-11 rounded-full object-cover"
+              className="h-13 w-13 rounded-full object-cover"
             />
           ) : (
             advisor && (
@@ -165,13 +164,13 @@ export function PropertyCard({
           )}
           {advisor ? (
             <PropertyCardLink href={href} className="min-w-0 flex-1">
-              <span className="flex items-center gap-1 truncate text-xs font-semibold text-primary">
+              <span className="flex items-center gap-1 truncate text-18px font-semibold text-primary">
                 {advisor.name}
                 {advisor.verified && (
                   <BadgeCheck className="h-4 w-4 shrink-0" aria-label="Verified" />
                 )}
               </span>
-              <span className="block truncate text-[11px] text-muted-foreground">
+              <span className="block truncate text-[13px] text-muted-foreground">
                 {advisor.role}
               </span>
             </PropertyCardLink>

@@ -356,31 +356,41 @@ export default function AgentsPage() {
           if (!open) setSelected(null);
         }}
       >
-        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto rounded-[1.5rem] p-4 sm:p-6">
+        <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto rounded-[1.75rem] border-0 bg-white p-0 shadow-2xl sm:overflow-hidden">
           {selected && (
-            <div className="grid gap-6 sm:grid-cols-[minmax(220px,0.8fr)_1.2fr]">
-              <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-cream sm:aspect-[4/5]">
+            <div className="grid sm:min-h-[min(620px,82vh)] sm:grid-cols-[minmax(260px,0.82fr)_1.18fr]">
+              <div className="relative min-h-[260px] overflow-hidden bg-cream sm:min-h-0">
                 {selected.image ? (
                   <img
                     src={selected.image}
                     alt={selected.name}
-                    className="h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-muted-foreground">
+                  <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
                     <UserRound className="h-16 w-16" />
                   </div>
                 )}
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/75 via-ink/25 to-transparent p-6 pt-24 text-white sm:hidden">
+                  <p className="text-xs font-medium uppercase tracking-[0.18em] text-white/75">
+                    {selected.role}
+                  </p>
+                  <p className="mt-1 text-2xl font-semibold tracking-tight">{selected.name}</p>
+                </div>
               </div>
-              <div className="min-w-0 py-2">
-                <DialogHeader>
-                  <p className="text-sm font-medium text-primary">{selected.role}</p>
-                  <DialogTitle className="text-3xl">{selected.name}</DialogTitle>
-                  <DialogDescription>
-                    {selected.isLeadership ? "Leadership Team" : "Property & Investment Advisor"}
+              <div className="flex min-w-0 flex-col p-6 sm:p-8 lg:p-10">
+                <DialogHeader className="pr-8">
+                  <p className="hidden text-xs font-semibold uppercase tracking-[0.18em] text-primary sm:block">
+                    {selected.role}
+                  </p>
+                  <DialogTitle className="hidden text-3xl font-semibold tracking-tight sm:block lg:text-4xl">
+                    {selected.name}
+                  </DialogTitle>
+                  <DialogDescription className="mt-1">
+                    {selected.isLeadership ? "Leadership team" : "Property & investment advisor"}
                   </DialogDescription>
                 </DialogHeader>
-                <div className="mt-6 space-y-4 text-sm">
+                <div className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
                   {selected.specialization && (
                     <ProfileDetail label="Specialization">{selected.specialization}</ProfileDetail>
                   )}
@@ -404,12 +414,14 @@ export default function AgentsPage() {
                       ? `${selected.experienceYears} ${selected.experienceYears === 1 ? "year" : "years"}`
                       : "Pending confirmation"}
                   </ProfileDetail>
-                  <ProfileDetail label="Biography">
-                    {selected.description || "Biography not added."}
-                  </ProfileDetail>
+                  <div className="sm:col-span-2">
+                    <ProfileDetail label="Biography">
+                      {selected.description || "Biography not added."}
+                    </ProfileDetail>
+                  </div>
                   {selected.listings.length > 0 && (
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <div className="sm:col-span-2">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                         Assigned properties
                       </p>
                       <ul className="mt-2 space-y-2">
@@ -429,13 +441,13 @@ export default function AgentsPage() {
                     </div>
                   )}
                 </div>
-                <div className="mt-6 flex flex-wrap gap-2">
+                <div className="mt-auto flex flex-wrap gap-3 border-t border-border/60 pt-5 sm:pt-6">
                   {selected.whatsapp && (
                     <a
                       href={whatsappLink(selected.whatsapp)}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2.5 text-sm font-medium"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-cream px-5 text-sm font-medium transition-colors hover:bg-primary hover:text-white"
                     >
                       <MessageCircle className="h-4 w-4 text-primary" />
                       WhatsApp
@@ -444,7 +456,7 @@ export default function AgentsPage() {
                   {selected.phone && (
                     <a
                       href={phoneLink(selected.phone)}
-                      className="inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2.5 text-sm font-medium"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-cream px-5 text-sm font-medium transition-colors hover:bg-primary hover:text-white"
                     >
                       <Phone className="h-4 w-4 text-primary" />
                       Call
@@ -462,9 +474,11 @@ export default function AgentsPage() {
 
 function ProfileDetail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="mt-1 leading-relaxed">{children}</p>
+    <div className="rounded-xl border border-border/60 bg-cream/45 p-3.5">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-1.5 leading-relaxed text-foreground">{children}</p>
     </div>
   );
 }

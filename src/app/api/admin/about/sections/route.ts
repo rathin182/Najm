@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
-import { ABOUT_HERO_DESTINATIONS, type AboutSection, type AboutSectionItem, } from "@/lib/about-sections";
+import {
+  ABOUT_HERO_DESTINATIONS,
+  ABOUT_SECTION_TYPES,
+  type AboutSection,
+  type AboutSectionItem,
+} from "@/lib/about-sections";
 import { guard } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
 import { planOrderShifts } from "@/lib/reorder";
@@ -8,17 +13,28 @@ import { planOrderShifts } from "@/lib/reorder";
 const destinations: readonly string[] = ABOUT_HERO_DESTINATIONS.map(
   (destination) => destination.value,
 );
-const addableTypes = ["HERO_IMAGE", "VALUE_CARDS", "JOURNEY_TIMELINE", "CTA_BANNER"] as const;
+const addableTypes = [
+  "INTRO",
+  "CHAIRMAN",
+  "PHILOSOPHY",
+  "SELECTION",
+  "EXPERTISE",
+  "TEAM",
+  "COMMITMENT",
+  "VISION_MISSION",
+  "VALUES",
+  "CLOSING",
+] as const;
 const itemSchema = z.object({
   title: z.string().trim().min(1).max(120),
-  description: z.string().trim().min(1).max(1000),
+  description: z.string().trim().max(1000),
 });
 const sectionSchema = z
   .object({
     id: z.string().min(1).max(200).optional(),
     type: z.enum(addableTypes),
     title: z.string().trim().max(160),
-    description: z.string().trim().max(2000),
+    description: z.string().trim().max(8000),
     image: z
       .string()
       .trim()
@@ -37,17 +53,15 @@ const sectionSchema = z
     ) => {
       context.addIssue({ code: "custom", path: [path], message });
     };
-    if (section.type === "HERO_IMAGE") {
-      if (!section.image) addIssue("image", "Choose an image for the hero section.");
-      if (!section.title && !section.description)
-        addIssue("title", "Add a heading or description.");
-    }
-    if (section.type === "VALUE_CARDS" || section.type === "JOURNEY_TIMELINE") {
-      if (!section.title) addIssue("title", "Add a section heading.");
+    if (!section.title) addIssue("title", "Add a section heading.");
+    if (
+      ["PHILOSOPHY", "SELECTION", "EXPERTISE", "COMMITMENT", "VISION_MISSION", "VALUES"].includes(
+        section.type,
+      )
+    ) {
       if (section.items.length === 0) addIssue("items", "Add at least one item to this section.");
     }
-    if (section.type === "CTA_BANNER") {
-      if (!section.title) addIssue("title", "Add a heading to the call-to-action section.");
+    if (section.type === "CLOSING") {
       if (!section.buttonDestination) addIssue("buttonDestination", "Choose a button destination.");
     }
     if (section.buttonDestination && !section.buttonLabel) {
@@ -89,6 +103,7 @@ export async function GET() {
   const { error } = await guard(["ADMIN"]);
   if (error) return error;
   const sections = await prisma.aboutSection.findMany({
+    where: { type: { in: ABOUT_SECTION_TYPES.map((section) => section.value) } },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   });
   return Response.json(sections.map(toAboutSection));
@@ -119,14 +134,20 @@ export async function POST(request: Request) {
   try {
     const record = await prisma.$transaction(async (tx) => {
       const previous = section.id
-        ? await tx.aboutSection.findUnique({ where: { id: section.id }, select: { sortOrder: true } })
+        ? await tx.aboutSection.findUnique({
+            where: { id: section.id },
+            select: { sortOrder: true },
+          })
         : null;
       const others = await tx.aboutSection.findMany({
         where: section.id ? { id: { not: section.id } } : {},
         select: { id: true, sortOrder: true },
       });
       for (const shift of planOrderShifts(others, section.order, previous?.sortOrder ?? null)) {
-        await tx.aboutSection.update({ where: { id: shift.id }, data: { sortOrder: shift.sortOrder } });
+        await tx.aboutSection.update({
+          where: { id: shift.id },
+          data: { sortOrder: shift.sortOrder },
+        });
       }
       return section.id
         ? tx.aboutSection.upsert({

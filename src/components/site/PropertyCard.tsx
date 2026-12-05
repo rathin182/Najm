@@ -1,73 +1,207 @@
-import { ArrowUpRight, BadgeCheck, BanknoteArrowDown, Bath, BedDouble, MapPin, Maximize } from "lucide-react";
+import {
+  BadgeCheck,
+  Bath,
+  BedDouble,
+  CarFront,
+  MapPin,
+  Maximize,
+  MessageCircle,
+  Phone,
+} from "lucide-react";
 import { formatSAR, type Property } from "@/data/properties";
 import { PropertyCardLink } from "@/components/site/PropertyCardLink";
 
-export function PropertyCard({ p, locationBadge = false, cityOnly = false, showPaymentSummary = false }: { p: Property; locationBadge?: boolean; cityOnly?: boolean; showPaymentSummary?: boolean }) {
+const moneyUSD = (sar: number) =>
+  `USD ${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.round(sar / 3.75))} approx.`;
+
+export function PropertyCard({
+  p,
+  locationBadge = false,
+  cityOnly = false,
+}: {
+  p: Property;
+  locationBadge?: boolean;
+  cityOnly?: boolean;
+  showPaymentSummary?: boolean;
+}) {
   const href = `/properties/${p.id}`;
-  const locationText = cityOnly ? p.city : `${p.district}, ${p.city}`;
-  const downPaymentPercent = p.status === "Off-plan" ? 10 : 20;
-  const remainingPercent = 100 - downPaymentPercent;
+  const location = cityOnly ? p.city : [p.district, p.city].filter(Boolean).join(", ");
+  const details = p.details;
+  const plan = details?.plan?.filter(([label, value]) => label.trim() && value.trim()) ?? [];
+  const downPayment =
+    plan.find(([label]) => /down payment/i.test(label))?.[1] ??
+    plan.find(([, value]) => /%/.test(value))?.[1];
+  const duration = details?.handover?.trim();
+  const parking = details?.parking;
+  const highlights = (p.short || "")
+    .split(/[.!;]+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  const advisor = p.assignedAgent;
+  const phone = advisor?.phone?.replace(/[^+\d]/g, "") ?? "";
+  const whatsapp = (advisor?.whatsapp || advisor?.phone || "").replace(/\D/g, "");
+  const message = encodeURIComponent(
+    `Hello, I’m interested in ${p.title} (${p.id}): ${typeof window === "undefined" ? "" : window.location.origin + href}`,
+  );
+  const hasPropertyDetails = !!(
+    p.beds > 0 ||
+    p.area > 0 ||
+    p.baths > 0 ||
+    (typeof parking === "number" && parking > 0)
+  );
+  const hasPaymentDetails = !!(downPayment || duration);
+  const hasHighlights = highlights.length > 0;
   return (
-    <PropertyCardLink href={href} className="group block">
-      <div className="relative z-10 aspect-[4/3.4] rounded-[1.75rem] bg-secondary">
-        <div className="absolute inset-0 overflow-hidden rounded-[1.75rem]">
-          <img src={p.images[0]} alt={p.title} loading="lazy" width={1024} height={800}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]" />
-        </div>
-        <div className="absolute inset-x-4 top-4 flex items-start justify-between gap-2">
-          <span className={`max-w-full truncate rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-sm backdrop-blur-md ${p.status === "Ready" ? "bg-white/90 text-emerald-900" : "bg-amber-50/95 text-amber-900"}`}>
-            {p.status}
-          </span>
-          {locationBadge && <span className="max-w-[70%] truncate rounded-full bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-emerald-900 shadow-sm backdrop-blur-md">{locationText}</span>}
-        </div>
-        {p.assignedAgent && (
-          <div className="absolute bottom-0 left-4 z-20 translate-y-1/2">
-            {p.assignedAgent.image ? (
-              <img src={p.assignedAgent.image} alt={p.assignedAgent.name} loading="lazy" className="h-16 w-16 rounded-full border-2 border-white object-cover shadow-md" />
-            ) : (
-              <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-white bg-primary text-lg font-medium text-primary-foreground shadow-md">
-                {([...(p.assignedAgent.name ?? "A")][0] ?? "A").toUpperCase()}
+    <article className="h-full overflow-hidden rounded-[1.5rem] border border-border/60 bg-white shadow-sm transition-shadow hover:shadow-md">
+      <div className="relative z-10 aspect-[1.58/1] bg-secondary sm:aspect-[1.45/1]">
+        <PropertyCardLink href={href} className="group absolute inset-0 block">
+          <img
+            src={p.images[0]}
+            alt={p.title}
+            loading="lazy"
+            width={1024}
+            height={800}
+            className="h-full w-full rounded-[1.35rem] object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          />
+          <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+            <span
+              className={`rounded-full px-3 py-1 text-[11px] font-semibold shadow-sm ${p.status === "Ready" ? "bg-white/95 text-emerald-900" : "bg-amber-50/95 text-amber-900"}`}
+            >
+              {p.status === "Off-plan" ? "Off-plan" : "Ready"}
+            </span>
+            {locationBadge && (
+              <span className="max-w-[70%] truncate rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold text-emerald-900 shadow-sm">
+                <MapPin className="mr-1 inline h-3 w-3" />
+                {location}
+              </span>
+            )}
+          </div>
+        </PropertyCardLink>
+      </div>
+      <div className="flex min-h-[15.25rem] flex-col p-3 sm:p-3.5">
+        <PropertyCardLink href={href} className="block">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="truncate text-lg font-semibold leading-tight tracking-tight text-primary sm:text-xl">
+              {formatSAR(p.price)}
+            </p>
+            <span className="shrink-0 text-xs text-muted-foreground">{p.type}</span>
+          </div>
+          <p className="text-[10px] leading-tight text-muted-foreground">{moneyUSD(p.price)}</p>
+          <h3 className="mt-0.5 line-clamp-1 text-sm font-semibold leading-tight sm:text-[15px]">
+            {p.title}
+          </h3>
+          {details?.projectName && (
+            <p className="line-clamp-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+              {details.projectName}
+            </p>
+          )}
+        </PropertyCardLink>
+        {hasPropertyDetails && (
+          <div className="mt-2 flex min-h-5 items-center justify-between gap-1 text-[9px] text-muted-foreground sm:text-[10px]">
+            {p.beds > 0 && (
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <BedDouble className="h-3.5 w-3.5 text-primary" />
+                {p.beds} Beds
+              </span>
+            )}
+            {p.area > 0 && (
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <Maximize className="h-3.5 w-3.5 text-primary" />
+                {p.area} m²
+              </span>
+            )}
+            {p.baths > 0 && (
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <Bath className="h-3.5 w-3.5 text-primary" />
+                {p.baths} Baths
+              </span>
+            )}
+            {typeof parking === "number" && parking > 0 && (
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <CarFront className="h-3.5 w-3.5 text-primary" />
+                {parking} Parking
               </span>
             )}
           </div>
         )}
-        <span className="absolute bottom-4 right-4 flex h-12 w-12 translate-y-3 scale-75 items-center justify-center rounded-full bg-background text-foreground opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100">
-          <ArrowUpRight className="h-5 w-5" />
-        </span>
-      </div>
-      {p.assignedAgent && (
-        <div className="relative z-0 flex h-16 items-center rounded-b-[1.5rem] bg-background pt-8 pl-3 pr-3">
-          <div className="min-w-0">
-            <p className="flex items-center gap-1 truncate text-sm font-semibold text-primary">
-              <span className="truncate">{p.assignedAgent.name}</span>
-              {p.assignedAgent.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" aria-label="Verified agent" />}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">{p.assignedAgent.role || "Property Advisor"}</p>
+        {hasPaymentDetails && (
+          <div className="mt-2 flex overflow-hidden rounded-full bg-cream text-center text-[9px] font-semibold text-primary sm:text-[10px]">
+            <span className="flex-1 px-2 py-1.5">
+              {downPayment ? `${downPayment} Down Payment` : ""}
+            </span>
+            {downPayment && duration && <span className="my-1 w-px bg-border" />}
+            {duration && <span className="flex-1 px-2 py-1.5">{duration}</span>}
           </div>
-        </div>
-      )}
-      <div className={`px-1 ${p.assignedAgent ? "pt-2" : "pt-5"}`}>
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-2xl font-medium tracking-tight text-primary">{formatSAR(p.price)}</p>
-          <span className="shrink-0 text-sm text-muted-foreground">{p.type}</span>
-        </div>
-        <h3 className="mt-1 line-clamp-2 text-lg font-medium leading-snug tracking-tight">{p.title}</h3>
-        {showPaymentSummary ? (
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <BanknoteArrowDown className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <span>Down payment: {downPaymentPercent}%</span>
-            <span>Remaining: {remainingPercent}%</span>
-          </div>
-        ) : (
-          <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{p.district}, {p.city}</p>
         )}
-        <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{p.short}</p>
-        <div className="mt-4 flex items-center gap-5 whitespace-nowrap text-sm">
-          {p.beds > 0 && <span className="flex items-center gap-1.5"><BedDouble className="h-4 w-4 text-primary" />{p.beds} Beds</span>}
-          <span className="flex items-center gap-1.5"><Maximize className="h-4 w-4 text-primary" />{p.area} m²</span>
-          <span className="flex items-center gap-1.5"><Bath className="h-4 w-4 text-primary" />{p.baths} Baths</span>
+        {hasHighlights && (
+          <div className="mt-2 flex flex-wrap content-start gap-1 border-b border-border/50 pb-2">
+            {highlights.map((highlight) => (
+              <span
+                key={highlight}
+                className="rounded-full bg-cream px-2 py-1 text-[9px] leading-tight text-muted-foreground"
+              >
+                {highlight}
+              </span>
+            ))}
+          </div>
+        )}
+        <div
+          className={`flex items-center gap-2 ${hasHighlights ? "mt-2 border-t border-border/50 pt-2" : "mt-3 border-t border-border/50 pt-2"}`}
+        >
+          {advisor?.image ? (
+            <img
+              src={advisor.image}
+              alt={advisor.name}
+              loading="lazy"
+              className="h-11 w-11 rounded-full object-cover"
+            />
+          ) : (
+            advisor && (
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                {advisor.name.slice(0, 1)}
+              </span>
+            )
+          )}
+          {advisor ? (
+            <PropertyCardLink href={href} className="min-w-0 flex-1">
+              <span className="flex items-center gap-1 truncate text-xs font-semibold text-primary">
+                {advisor.name}
+                {advisor.verified && (
+                  <BadgeCheck className="h-4 w-4 shrink-0" aria-label="Verified" />
+                )}
+              </span>
+              <span className="block truncate text-[11px] text-muted-foreground">
+                {advisor.role}
+              </span>
+            </PropertyCardLink>
+          ) : (
+            <span className="flex-1 text-[10px] text-muted-foreground">Contact Najm Estates</span>
+          )}
+          {whatsapp && (
+            <a
+              href={`https://wa.me/${whatsapp}?text=${message}`}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`WhatsApp ${advisor?.name ?? "advisor"} about ${p.title}`}
+              onClick={(event) => event.stopPropagation()}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cream text-primary hover:bg-primary hover:text-white"
+            >
+              <MessageCircle className="h-[18px] w-[18px]" />
+            </a>
+          )}
+          {phone && (
+            <a
+              href={`tel:${phone}`}
+              aria-label={`Call ${advisor?.name ?? "advisor"}`}
+              onClick={(event) => event.stopPropagation()}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cream text-primary hover:bg-primary hover:text-white"
+            >
+              <Phone className="h-[18px] w-[18px]" />
+            </a>
+          )}
         </div>
       </div>
-    </PropertyCardLink>
+    </article>
   );
 }

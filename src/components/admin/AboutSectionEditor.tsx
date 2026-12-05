@@ -1,6 +1,7 @@
 "use client";
+
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ImagePlus, Plus, Upload, X } from "lucide-react";
+import { Plus, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   ABOUT_HERO_DESTINATIONS,
@@ -25,46 +26,48 @@ type Props = {
   onSave: (section: AboutSectionDraft) => void;
 };
 
-const ITEM_DEFAULTS: Record<"VALUE_CARDS" | "JOURNEY_TIMELINE", AboutSectionItem> = {
-  VALUE_CARDS: { title: "", description: "" },
-  JOURNEY_TIMELINE: { title: "", description: "" },
-};
+const DEFAULT_ITEM: AboutSectionItem = { title: "", description: "" };
 
 export function AboutSectionEditor({ section, busy, onClose, onSave }: Props) {
   const [form, setForm] = useState<AboutSectionDraft>(section);
   const [uploading, setUploading] = useState(false);
   const sectionName =
     ABOUT_SECTION_TYPES.find((option) => option.value === form.type)?.label ?? "About section";
-  const hasItems = form.type === "VALUE_CARDS" || form.type === "JOURNEY_TIMELINE";
-  const hasButton = form.type === "HERO_IMAGE" || form.type === "CTA_BANNER";
-  const requiresButton = form.type === "CTA_BANNER";
+  const hasItems = [
+    "PHILOSOPHY",
+    "SELECTION",
+    "EXPERTISE",
+    "COMMITMENT",
+    "VISION_MISSION",
+    "VALUES",
+  ].includes(form.type);
+  const hasImage = ["INTRO", "CHAIRMAN", "TEAM", "CLOSING"].includes(form.type);
+  const hasButton = form.type === "INTRO" || form.type === "CLOSING";
 
-  const save = (event: FormEvent<HTMLFormElement>) => {
+  const save = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    if (form.type === "HERO_IMAGE" && !form.image.trim()) {
-      toast.error("Choose or upload an image for this section.");
-      return;
-    }
     if (!form.title.trim()) {
       toast.error("Add a section heading.");
       return;
     }
-    if (hasItems && form.items.length === 0) {
-      toast.error("Add at least one item to this section.");
+    if (
+      hasItems &&
+      form.items.some(
+        (item) => !item.title.trim() || (form.type !== "SELECTION" && !item.description.trim()),
+      )
+    ) {
+      toast.error("Complete the title and description for each item.");
       return;
     }
-    if (requiresButton && (!form.buttonDestination || !form.buttonLabel.trim())) {
-      toast.error("Choose a button destination and enter its label.");
-      return;
-    }
-    if (form.buttonDestination && !form.buttonLabel.trim()) {
-      toast.error("Add a label for the selected button destination.");
+    if (hasButton && form.buttonDestination && !form.buttonLabel.trim()) {
+      toast.error("Add a label for the selected button.");
       return;
     }
     onSave({
       ...form,
       title: form.title.trim(),
       description: form.description.trim(),
+      image: form.image.trim(),
       imageAlt: form.imageAlt.trim() || form.title.trim(),
       buttonLabel: form.buttonDestination ? form.buttonLabel.trim() : "",
       items: form.items.map((item) => ({
@@ -85,30 +88,28 @@ export function AboutSectionEditor({ section, busy, onClose, onSave }: Props) {
         body: data,
       });
       const result = (await response.json()) as { url?: string; kind?: string; error?: string };
-      if (!response.ok || result.kind !== "image" || !result.url) {
-        throw new Error(result.error ?? "Could not upload this section image.");
-      }
+      if (!response.ok || result.kind !== "image" || !result.url)
+        throw new Error(result.error ?? "Could not upload this image.");
       setForm((current) => ({
         ...current,
         image: result.url!,
         imageAlt: current.imageAlt || current.title,
       }));
-      toast.success("Section image uploaded");
+      toast.success("Image uploaded");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not upload this section image.");
+      toast.error(error instanceof Error ? error.message : "Could not upload this image.");
     } finally {
       setUploading(false);
     }
   };
 
-  const updateItem = (index: number, patch: Partial<AboutSectionItem>) => {
+  const updateItem = (index: number, patch: Partial<AboutSectionItem>) =>
     setForm((current) => ({
       ...current,
       items: current.items.map((item, itemIndex) =>
         itemIndex === index ? { ...item, ...patch } : item,
       ),
     }));
-  };
 
   return (
     <Dialog
@@ -117,19 +118,24 @@ export function AboutSectionEditor({ section, busy, onClose, onSave }: Props) {
         if (!open && !busy && !uploading) onClose();
       }}
     >
-      {(busy || uploading) && <SavingOverlay label={uploading ? "Uploading image…" : form.id ? "Saving changes…" : "Adding section…"} />}
+      {(busy || uploading) && (
+        <SavingOverlay
+          label={uploading ? "Uploading image…" : form.id ? "Saving changes…" : "Adding section…"}
+        />
+      )}
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto rounded-[1.5rem]">
         <DialogHeader>
           <DialogTitle className="text-2xl">
             {form.id ? `Edit ${sectionName.toLowerCase()}` : `Add ${sectionName.toLowerCase()}`}
           </DialogTitle>
           <DialogDescription>
-            Section type: {sectionName}. The About page uses its matching layout.
+            This section uses its document-specific design on the public About page. Edit its copy
+            and approved media here.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={save} className="space-y-5">
           <section className="rounded-[1.25rem] bg-cream/60 p-4 sm:p-5">
-            <h3 className="font-medium">Section content</h3>
+            <h3 className="font-medium">Content</h3>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field label="Display order">
                 <input
@@ -144,132 +150,40 @@ export function AboutSectionEditor({ section, busy, onClose, onSave }: Props) {
                   }
                 />
               </Field>
-              <Field label={form.type === "JOURNEY_TIMELINE" ? "Section heading" : "Heading"} wide>
+              <Field label="Section heading" wide>
                 <input
                   className="field"
                   required
                   maxLength={160}
                   value={form.title}
                   onChange={(event) => setForm({ ...form, title: event.target.value })}
-                  placeholder={
-                    form.type === "JOURNEY_TIMELINE"
-                      ? "Our journey"
-                      : form.type === "VALUE_CARDS"
-                        ? "Our values"
-                        : form.type === "CTA_BANNER"
-                          ? "Let's find your address."
-                          : "A Saudi story of homes and trust."
-                  }
                 />
               </Field>
-              {(form.type === "HERO_IMAGE" || form.type === "CTA_BANNER") && (
-                <Field label="Description (optional)" wide>
+              {form.type !== "VISION_MISSION" && form.type !== "VALUES" && (
+                <Field
+                  label={
+                    form.type === "CHAIRMAN"
+                      ? "Message (use blank lines between paragraphs)"
+                      : "Supporting copy (use blank lines between paragraphs)"
+                  }
+                  wide
+                >
                   <textarea
-                    className="field min-h-28 resize-y rounded-[1.25rem]"
-                    maxLength={2000}
+                    className="field min-h-40 resize-y rounded-[1.25rem]"
+                    maxLength={8000}
                     value={form.description}
                     onChange={(event) => setForm({ ...form, description: event.target.value })}
-                    placeholder="Add supporting text for this section."
                   />
                 </Field>
               )}
             </div>
           </section>
 
-          {hasItems && (
+          {hasImage && (
             <section className="rounded-[1.25rem] bg-cream/60 p-4 sm:p-5">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="font-medium">
-                    {form.type === "VALUE_CARDS" ? "Value cards" : "Timeline milestones"}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    {form.type === "VALUE_CARDS"
-                      ? "Each item becomes a value card."
-                      : "Each item becomes a milestone card, in the order shown."}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm({
-                      ...form,
-                      items: [
-                        ...form.items,
-                        { ...ITEM_DEFAULTS[form.type as "VALUE_CARDS" | "JOURNEY_TIMELINE"] },
-                      ],
-                    })
-                  }
-                  className="flex shrink-0 items-center gap-2 rounded-full bg-background px-4 py-2 text-sm hover:bg-primary hover:text-primary-foreground"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add item
-                </button>
-              </div>
-              <div className="space-y-3">
-                {form.items.map((item, index) => (
-                  <div key={index} className="rounded-xl bg-background p-4">
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                      <p className="text-sm font-medium">
-                        {form.type === "VALUE_CARDS"
-                          ? `Value ${index + 1}`
-                          : `Milestone ${index + 1}`}
-                      </p>
-                      <button
-                        type="button"
-                        aria-label={`Remove item ${index + 1}`}
-                        onClick={() =>
-                          setForm({
-                            ...form,
-                            items: form.items.filter((_, itemIndex) => itemIndex !== index),
-                          })
-                        }
-                        className="rounded-full p-2 text-destructive hover:bg-cream"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Field label={form.type === "VALUE_CARDS" ? "Value title" : "Year or date"}>
-                        <input
-                          className="field"
-                          required
-                          maxLength={120}
-                          value={item.title}
-                          onChange={(event) => updateItem(index, { title: event.target.value })}
-                          placeholder={
-                            form.type === "VALUE_CARDS" ? "e.g. Discretion" : "e.g. 2008"
-                          }
-                        />
-                      </Field>
-                      <Field label={form.type === "VALUE_CARDS" ? "Description" : "Milestone"}>
-                        <textarea
-                          className="field min-h-24 resize-y rounded-[1.25rem]"
-                          required
-                          maxLength={1000}
-                          value={item.description}
-                          onChange={(event) =>
-                            updateItem(index, { description: event.target.value })
-                          }
-                          placeholder={
-                            form.type === "VALUE_CARDS"
-                              ? "Describe this value"
-                              : "Describe what happened"
-                          }
-                        />
-                      </Field>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {form.type === "HERO_IMAGE" && (
-            <section className="rounded-[1.25rem] bg-cream/60 p-4 sm:p-5">
-              <h3 className="font-medium">Hero image</h3>
+              <h3 className="font-medium">Photography</h3>
               <div className="mt-4 grid gap-4 sm:grid-cols-[200px_1fr]">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-cream">
+                <div className="aspect-[4/3] overflow-hidden rounded-xl bg-cream">
                   {form.image ? (
                     <img
                       src={form.image}
@@ -277,15 +191,15 @@ export function AboutSectionEditor({ section, busy, onClose, onSave }: Props) {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-muted-foreground">
-                      <ImagePlus className="h-8 w-8" />
+                    <div className="flex h-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
+                      No image selected
                     </div>
                   )}
                 </div>
                 <div className="flex min-w-0 flex-col gap-3">
                   <label className="flex w-fit cursor-pointer items-center gap-2 rounded-full bg-background px-4 py-2.5 text-sm hover:bg-primary hover:text-primary-foreground">
                     <Upload className="h-4 w-4" />
-                    {uploading ? "Uploading…" : "Upload image"}
+                    {uploading ? "Uploading…" : "Upload approved image"}
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -301,52 +215,126 @@ export function AboutSectionEditor({ section, busy, onClose, onSave }: Props) {
                   <Field label="Image URL">
                     <input
                       className="field"
-                      required
                       value={form.image}
                       onChange={(event) => setForm({ ...form, image: event.target.value })}
                       placeholder="/images/about.jpg"
                     />
                   </Field>
-                  <Field label="Image alt text (optional)">
+                  <Field label="Image alt text">
                     <input
                       className="field"
                       maxLength={140}
                       value={form.imageAlt}
                       onChange={(event) => setForm({ ...form, imageAlt: event.target.value })}
-                      placeholder={form.title || "Describe the image"}
                     />
                   </Field>
                 </div>
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Use an approved architectural image, chairman portrait, or authentic team photograph
+                as appropriate.
+              </p>
+            </section>
+          )}
+
+          {hasItems && (
+            <section className="rounded-[1.25rem] bg-cream/60 p-4 sm:p-5">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-medium">
+                    {form.type === "VISION_MISSION"
+                      ? "Vision and mission panels"
+                      : form.type === "COMMITMENT"
+                        ? "Purchase stages"
+                        : form.type === "SELECTION"
+                          ? "Selection fundamentals"
+                          : form.type === "EXPERTISE"
+                            ? "Expertise areas"
+                            : form.type === "PHILOSOPHY"
+                              ? "Guiding principles"
+                              : "Values"}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    Each item appears in the designed layout for this section.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, items: [...form.items, { ...DEFAULT_ITEM }] })}
+                  className="flex shrink-0 items-center gap-2 rounded-full bg-background px-4 py-2 text-sm hover:bg-primary hover:text-primary-foreground"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add item
+                </button>
+              </div>
+              <div className="space-y-3">
+                {form.items.map((item, index) => (
+                  <div key={index} className="rounded-xl bg-background p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="text-sm font-medium">Item {index + 1}</p>
+                      <button
+                        type="button"
+                        aria-label={`Remove item ${index + 1}`}
+                        onClick={() =>
+                          setForm({ ...form, items: form.items.filter((_, i) => i !== index) })
+                        }
+                        className="rounded-full p-2 text-destructive hover:bg-cream"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Field label="Title">
+                        <input
+                          className="field"
+                          required
+                          maxLength={120}
+                          value={item.title}
+                          onChange={(event) => updateItem(index, { title: event.target.value })}
+                        />
+                      </Field>
+                      <Field label="Description">
+                        <textarea
+                          className="field min-h-24 resize-y rounded-[1.25rem]"
+                          required={form.type !== "SELECTION"}
+                          maxLength={1000}
+                          value={item.description}
+                          onChange={(event) =>
+                            updateItem(index, { description: event.target.value })
+                          }
+                        />
+                      </Field>
+                    </div>
+                  </div>
+                ))}
               </div>
             </section>
           )}
 
           {hasButton && (
             <section className="rounded-[1.25rem] bg-cream/60 p-4 sm:p-5">
-              <h3 className="font-medium">Button {requiresButton ? "" : "(optional)"}</h3>
+              <h3 className="font-medium">Enquiry button (optional for introduction)</h3>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <Field label="Button destination">
                   <select
                     className="field"
                     value={form.buttonDestination}
                     onChange={(event) => {
-                      const destination = ABOUT_HERO_DESTINATIONS.find(
+                      const option = ABOUT_HERO_DESTINATIONS.find(
                         (item) => item.value === event.target.value,
                       );
                       setForm({
                         ...form,
                         buttonDestination: event.target.value,
                         buttonLabel: event.target.value
-                          ? form.buttonLabel || destination?.buttonLabel || ""
+                          ? form.buttonLabel || option?.buttonLabel || ""
                           : "",
                       });
                     }}
                   >
-                    {ABOUT_HERO_DESTINATIONS.filter(
-                      (destination) => !requiresButton || destination.value,
-                    ).map((destination) => (
-                      <option key={destination.value || "none"} value={destination.value}>
-                        {destination.label}
+                    {ABOUT_HERO_DESTINATIONS.map((item) => (
+                      <option key={item.value || "none"} value={item.value}>
+                        {item.label}
                       </option>
                     ))}
                   </select>
@@ -358,13 +346,11 @@ export function AboutSectionEditor({ section, busy, onClose, onSave }: Props) {
                     disabled={!form.buttonDestination}
                     value={form.buttonLabel}
                     onChange={(event) => setForm({ ...form, buttonLabel: event.target.value })}
-                    placeholder="e.g. Talk to an advisor"
                   />
                 </Field>
               </div>
             </section>
           )}
-
           <DialogFooter className="gap-2">
             <button type="button" onClick={onClose} className="rounded-full bg-cream px-5 py-3">
               Cancel

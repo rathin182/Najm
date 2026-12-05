@@ -5,30 +5,32 @@ import { toast } from "sonner";
 import { AboutSectionEditor } from "@/components/admin/AboutSectionEditor";
 import TeamManager from "@/components/admin/TeamManager";
 import { PageHeader, Panel } from "@/components/admin/AdminShell";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   ADDABLE_ABOUT_SECTION_TYPES,
   ABOUT_SECTION_TYPES,
-  type AddableAboutSectionType,
+  DEFAULT_ABOUT_SECTIONS,
   type AboutSection,
   type AboutSectionDraft,
+  type AboutSectionType,
 } from "@/lib/about-sections";
 import { useAdmin } from "@/lib/admin-store";
-
-function emptySection(type: AddableAboutSectionType, order: number): AboutSectionDraft {
-  return {
-    type,
-    title: "",
-    description: "",
-    image: "",
-    imageAlt: "",
-    buttonLabel: type === "CTA_BANNER" ? "Talk to an advisor" : "",
-    buttonDestination: type === "CTA_BANNER" ? "/contact" : "",
-    items: [],
-    order,
-  };
-}
 
 type ApiError = {
   error?: string;
@@ -54,7 +56,82 @@ export default function AboutSectionManager() {
       const result = (await response.json()) as AboutSection[] | ApiError;
       if (!response.ok || !Array.isArray(result))
         throw new Error(!Array.isArray(result) ? result.error : "Could not load About sections.");
-      setSections(result);
+      let current = result;
+      if (can.edit && current.length === 0) {
+        for (const section of DEFAULT_ABOUT_SECTIONS) {
+          const seeded = await fetch("/api/admin/about/sections", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(section),
+          });
+          if (!seeded.ok) throw new Error("Could not initialize the document-led About sections.");
+        }
+        const refreshed = await fetch("/api/admin/about/sections", {
+          credentials: "include",
+          cache: "no-store",
+        });
+        const updated = (await refreshed.json()) as AboutSection[] | ApiError;
+        if (!refreshed.ok || !Array.isArray(updated))
+          throw new Error("Could not reload About sections.");
+        current = updated;
+      } else if (can.edit) {
+        const legacyTypes = new Set([
+          "HERO_IMAGE",
+          "VALUE_CARDS",
+          "JOURNEY_TIMELINE",
+          "CTA_BANNER",
+        ]);
+        const shouldUpgradeLegacy = current.some((section) => legacyTypes.has(section.type));
+        for (const defaults of DEFAULT_ABOUT_SECTIONS) {
+          const legacyType = (
+            {
+              INTRO: "HERO_IMAGE",
+              VALUES: "VALUE_CARDS",
+              CLOSING: "CTA_BANNER",
+            } as Record<string, string>
+          )[defaults.type];
+          const existing = current.find(
+            (item) => item.type === defaults.type || item.type === legacyType,
+          );
+          if (!existing) {
+            if (!shouldUpgradeLegacy) continue;
+            const seeded = await fetch("/api/admin/about/sections", {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(defaults),
+            });
+            if (!seeded.ok) throw new Error("Could not add the new About page sections.");
+          } else if (
+            existing.type !== defaults.type ||
+            (existing.type === "TEAM" && !existing.description.trim()) ||
+            existing.order !== defaults.order
+          ) {
+            const updatedSection =
+              existing.type !== defaults.type ||
+              (existing.type === "TEAM" && !existing.description.trim())
+                ? { ...defaults, id: existing.id, order: defaults.order }
+                : { ...existing, order: defaults.order };
+            const seeded = await fetch("/api/admin/about/sections", {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(updatedSection),
+            });
+            if (!seeded.ok) throw new Error("Could not update About section layouts.");
+          }
+        }
+        const refreshed = await fetch("/api/admin/about/sections", {
+          credentials: "include",
+          cache: "no-store",
+        });
+        const updated = (await refreshed.json()) as AboutSection[] | ApiError;
+        if (!refreshed.ok || !Array.isArray(updated))
+          throw new Error("Could not reload About sections.");
+        current = updated;
+      }
+      setSections(current);
       setLoadError("");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not load About sections.";
@@ -67,6 +144,8 @@ export default function AboutSectionManager() {
 
   useEffect(() => {
     void load();
+    // load is intentionally invoked once when the admin screen mounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const save = async (section: AboutSectionDraft) => {
@@ -100,8 +179,23 @@ export default function AboutSectionManager() {
     }
   };
 
+  const createSection = (type: AboutSectionType) => {
+    const order = Math.max(0, ...sections.map((section) => section.order)) + 1;
+    setEditing({
+      type,
+      title: "",
+      description: "",
+      image: "",
+      imageAlt: "",
+      buttonLabel: type === "CLOSING" ? "Speak to an Advisor" : "",
+      buttonDestination: type === "CLOSING" ? "/contact" : "",
+      items: [],
+      order,
+    });
+    setTypePickerOpen(false);
+  };
+
   const remove = async (section: AboutSection) => {
-    if (!can.delete) return;
     try {
       const response = await fetch(`/api/admin/about/sections/${encodeURIComponent(section.id)}`, {
         method: "DELETE",
@@ -112,9 +206,10 @@ export default function AboutSectionManager() {
         throw new Error(result.error ?? "Could not delete this section.");
       }
       setSections((current) => current.filter((item) => item.id !== section.id));
+      setPendingDelete(null);
       toast.success("About section removed");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not delete this section.");
+      toast.error(error instanceof Error ? error.message : "Could not remove this section.");
     }
   };
 
@@ -129,7 +224,8 @@ export default function AboutSectionManager() {
               Sections
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Add, edit, remove, and order the editable About sections.
+              Edit each document-led section below. Upload approved photography in its section
+              editor.
             </p>
           </div>
           {can.edit && (
@@ -138,8 +234,7 @@ export default function AboutSectionManager() {
               onClick={() => setTypePickerOpen(true)}
               className="flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-primary-foreground hover:bg-ink"
             >
-              <Plus className="h-4 w-4" />
-              Add section
+              <Plus className="h-4 w-4" /> Create section
             </button>
           )}
         </div>
@@ -204,7 +299,7 @@ export default function AboutSectionManager() {
                           : section.description}
                     </p>
                     <div className="mt-4 flex justify-end gap-2 border-t border-cream pt-3">
-                      {section.type !== "TEAM" && can.edit && (
+                      {can.edit && (
                         <button
                           type="button"
                           onClick={() => setEditing(section)}
@@ -214,11 +309,11 @@ export default function AboutSectionManager() {
                           <Pencil className="h-4 w-4" />
                         </button>
                       )}
-                      {section.type !== "TEAM" && can.delete && (
+                      {can.delete && (
                         <button
                           type="button"
                           onClick={() => setPendingDelete(section)}
-                          aria-label={`Delete ${section.type} section`}
+                          aria-label={`Delete ${section.title || "About"} section`}
                           className="rounded-full bg-cream p-2.5 text-destructive hover:bg-destructive hover:text-destructive-foreground"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -236,6 +331,37 @@ export default function AboutSectionManager() {
         <TeamManager embedded />
       </section>
 
+      {editing && (
+        <AboutSectionEditor
+          key={editing.id ?? "new-about-section"}
+          section={editing}
+          busy={busy}
+          onClose={() => setEditing(null)}
+          onSave={save}
+        />
+      )}
+
+      <Dialog open={typePickerOpen} onOpenChange={setTypePickerOpen}>
+        <DialogContent className="max-w-2xl rounded-[1.5rem]">
+          <DialogHeader>
+            <DialogTitle className="text-2xl">Create an About section</DialogTitle>
+            <DialogDescription>Choose a designed layout, then add its content.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {ADDABLE_ABOUT_SECTION_TYPES.map((type) => (
+              <button
+                key={type.value}
+                type="button"
+                onClick={() => createSection(type.value)}
+                className="rounded-xl border border-border bg-cream/60 p-4 text-left transition-colors hover:border-primary hover:bg-primary/5"
+              >
+                <span className="block font-medium">{type.label}</span>
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <AlertDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => {
@@ -244,7 +370,7 @@ export default function AboutSectionManager() {
       >
         <AlertDialogContent className="rounded-[1.25rem]">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete About section?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this About section?</AlertDialogTitle>
             <AlertDialogDescription>
               {pendingDelete?.title
                 ? `“${pendingDelete.title}” will be removed from the About page.`
@@ -264,53 +390,6 @@ export default function AboutSectionManager() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {editing && (
-        <AboutSectionEditor
-          key={editing.id ?? "new-about-section"}
-          section={editing}
-          busy={busy}
-          onClose={() => setEditing(null)}
-          onSave={save}
-        />
-      )}
-
-      <Dialog open={typePickerOpen} onOpenChange={setTypePickerOpen}>
-        <DialogContent className="max-w-2xl rounded-[1.5rem]">
-          <DialogHeader>
-            <DialogTitle className="text-2xl">Choose a section type</DialogTitle>
-            <DialogDescription>Select the kind of content you want to add to About.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {ADDABLE_ABOUT_SECTION_TYPES.map((type) => (
-              <button
-                key={type.value}
-                type="button"
-                onClick={() => {
-                  setTypePickerOpen(false);
-                  setEditing(
-                    emptySection(
-                      type.value,
-                      Math.max(0, ...sections.map((section) => section.order)) + 1,
-                    ),
-                  );
-                }}
-                className="rounded-xl border border-border bg-cream/60 p-4 text-left transition-colors hover:border-primary hover:bg-primary/5"
-              >
-                <span className="block font-medium">{type.label}</span>
-                <span className="mt-1 block text-sm text-muted-foreground">
-                  {type.value === "HERO_IMAGE" &&
-                    "Large image with optional heading, description, and button."}
-                  {type.value === "VALUE_CARDS" && "A heading followed by a set of value cards."}
-                  {type.value === "JOURNEY_TIMELINE" && "A heading followed by dated milestones."}
-                  {type.value === "CTA_BANNER" &&
-                    "A closing message with a button to an approved destination."}
-                </span>
-              </button>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

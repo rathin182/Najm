@@ -1,5 +1,9 @@
 import type { HomeSearchOption } from "@/generated/prisma/client";
-import { CATEGORY_LABELS, CATEGORY_TYPES, type PropertyCategoryKey } from "@/lib/property-categories";
+import {
+  CATEGORY_LABELS,
+  CATEGORY_TYPES,
+  type PropertyCategoryKey,
+} from "@/lib/property-categories";
 
 export const HOME_SEARCH_GROUPS = [
   "residentialTypes",
@@ -10,17 +14,38 @@ export const HOME_SEARCH_GROUPS = [
 ] as const;
 export type HomeSearchGroup = (typeof HOME_SEARCH_GROUPS)[number];
 export type SearchOption = { id?: string; value: string; label: string };
-export type LocationOption = SearchOption & { featured?: boolean; image?: string | null; sortOrder?: number };
-export type HomeSearchOptions = Record<HomeSearchGroup, SearchOption[]> & { locations: LocationOption[] };
+export type LocationOption = SearchOption & {
+  featured?: boolean;
+  image?: string | null;
+  sortOrder?: number;
+};
+export type HomeSearchOptions = Record<HomeSearchGroup, SearchOption[]> & {
+  locations: LocationOption[];
+  quickFilters?: {
+    countries: SearchOption[];
+    citiesByCountry: Record<string, SearchOption[]>;
+    propertyTypes: SearchOption[];
+    budgetCurrencyByCountry: Record<string, string>;
+  };
+};
 export const CATEGORY_GROUPS = {
   residential: "residentialTypes",
   commercial: "commercialTypes",
 } as const satisfies Record<PropertyCategoryKey, HomeSearchGroup>;
-export const PROPERTY_CATEGORIES = ["residential", "commercial"] as const satisfies readonly PropertyCategoryKey[];
+export const PROPERTY_CATEGORIES = [
+  "residential",
+  "commercial",
+] as const satisfies readonly PropertyCategoryKey[];
 
 export const HOME_SEARCH_GROUP_LABELS: Record<HomeSearchGroup, { title: string; hint: string }> = {
-  residentialTypes: { title: "Residential property types", hint: "Shown on the homepage, Properties filters and the Add Property form. Renaming a type also renames it on existing listings." },
-  commercialTypes: { title: "Commercial property types", hint: "Shown on the homepage, Properties filters and the Add Property form. Renaming a type also renames it on existing listings." },
+  residentialTypes: {
+    title: "Residential property types",
+    hint: "Shown on the homepage, Properties filters and the Add Property form. Renaming a type also renames it on existing listings.",
+  },
+  commercialTypes: {
+    title: "Commercial property types",
+    hint: "Shown on the homepage, Properties filters and the Add Property form. Renaming a type also renames it on existing listings.",
+  },
   bedrooms: { title: "Bedrooms", hint: "Use 0 for studios and a number for minimum bedrooms." },
   budgets: {
     title: "Price range (SAR)",
@@ -54,7 +79,10 @@ export function groupHomeSearchOptions(rows: HomeSearchOption[]): HomeSearchOpti
   ) as Record<HomeSearchGroup, SearchOption[]>;
   const result: HomeSearchOptions = { ...options, locations: [] };
   // Groups the admin has not configured yet fall back to sensible defaults.
-  for (const [group, defaults] of Object.entries(DEFAULT_FILTER_OPTIONS) as [HomeSearchGroup, SearchOption[]][]) {
+  for (const [group, defaults] of Object.entries(DEFAULT_FILTER_OPTIONS) as [
+    HomeSearchGroup,
+    SearchOption[],
+  ][]) {
     if (result[group].length === 0) result[group] = defaults.map((option) => ({ ...option }));
   }
   for (const category of PROPERTY_CATEGORIES) {

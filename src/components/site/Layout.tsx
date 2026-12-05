@@ -53,6 +53,7 @@ export function Nav() {
   const [internationalOpen, setInternationalOpen] = useState(false);
   const [countries, setCountries] = useState<string[]>([]);
   const [scrolled, setScrolled] = useState(() => pathname !== "/");
+  const contactData = useFooterData();
   useEffect(() => {
     const on = () => setScrolled(pathname !== "/" || window.scrollY > 40);
     on();
@@ -88,9 +89,10 @@ export function Nav() {
   };
   const link =
     "whitespace-nowrap rounded-md px-3 py-2 text-[15px] text-foreground transition-colors hover:text-primary";
-  const phone = DEFAULT_CONTACT_SETTINGS.phone;
-  const phoneHref = `tel:${phone.replace(/[^+\d]/g, "")}`;
-  const whatsappHref = `https://wa.me/${phone.replace(/\D/g, "")}`;
+  const phone = contactData?.phone ?? "";
+  const whatsapp = contactData?.whatsapp ?? "";
+  const phoneHref = phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : "";
+  const whatsappHref = whatsapp ? `https://wa.me/${whatsapp.replace(/\D/g, "")}` : "";
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-4 pt-2">
       <nav
@@ -221,90 +223,118 @@ export function Nav() {
             Contact
           </Link>
         </div>
-        <div
-          className="relative z-10 hidden xl:block"
-          onMouseEnter={() => setAdvisorOpen(true)}
-          onMouseLeave={() => setAdvisorOpen(false)}
-        >
-          <button
-            type="button"
-            onClick={() => setAdvisorOpen((value) => !value)}
-            onFocus={() => setAdvisorOpen(true)}
-            aria-expanded={advisorOpen}
-            className="inline-flex items-center gap-3 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        {(phone || whatsapp) && (
+          <div
+            className="relative z-10 hidden xl:block"
+            onMouseEnter={() => setAdvisorOpen(true)}
+            onMouseLeave={() => setAdvisorOpen(false)}
           >
-            Speak to an Advisor
-            <ChevronDown
-              className={`h-3.5 w-3.5 transition-transform ${advisorOpen ? "rotate-180" : ""}`}
-            />
-          </button>
-          {advisorOpen && (
-            <div className="absolute right-0 top-full z-[70] w-72 rounded-xl border border-border/70 bg-background p-2 shadow-xl">
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-cream"
-              >
-                <span className="grid h-9 w-9 place-items-center rounded-lg bg-cream text-primary">
-                  ◉
-                </span>
-                <span className="flex-1">
-                  <strong className="block text-sm">WhatsApp</strong>
-                  <small className="text-muted-foreground">Chat with an advisor</small>
-                </span>
-                <span className="text-primary">›</span>
-              </a>
-              <a
-                href={phoneHref}
-                className="flex items-center gap-3 rounded-lg border-t border-border px-2 py-3 hover:bg-cream"
-              >
-                <span className="grid h-9 w-9 place-items-center rounded-lg bg-cream text-primary">
-                  <Phone className="h-4 w-4" />
-                </span>
-                <span className="flex-1">
-                  <strong className="block text-sm">Call Us</strong>
-                  <small className="text-muted-foreground">Speak directly</small>
-                </span>
-                <span className="text-primary">›</span>
-              </a>
-              <Link
-                href="/contact"
-                onClick={(event) => {
-                  event.preventDefault();
-                  navigateWithLoader("/contact?meeting=1");
-                }}
-                className="flex items-center gap-3 rounded-lg border-t border-border px-2 py-3 hover:bg-cream"
-              >
-                <span className="grid h-9 w-9 place-items-center rounded-lg bg-cream text-primary">
-                  <Video className="h-4 w-4" />
-                </span>
-                <span className="flex-1">
-                  <strong className="block text-sm">Book Online Meeting</strong>
-                  <small className="text-muted-foreground">Virtual property consultation</small>
-                </span>
-                <span className="text-primary">›</span>
-              </Link>
-            </div>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={() => setAdvisorOpen((value) => !value)}
+              onFocus={() => setAdvisorOpen(true)}
+              aria-expanded={advisorOpen}
+              className="inline-flex items-center gap-3 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Speak to an Advisor
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${advisorOpen ? "rotate-180" : ""}`}
+              />
+            </button>
+            {advisorOpen && (
+              <div className="absolute right-0 top-full z-[70] w-72 rounded-xl border border-border/70 bg-background p-2 shadow-xl">
+                {whatsapp && (
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-cream"
+                  >
+                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-cream text-primary">
+                      ◉
+                    </span>
+                    <span className="flex-1">
+                      <strong className="block text-sm">WhatsApp</strong>
+                      <small className="text-muted-foreground">Chat with an advisor</small>
+                    </span>
+                    <span className="text-primary">›</span>
+                  </a>
+                )}
+                {phone && (
+                  <a
+                    href={phoneHref}
+                    className="flex items-center gap-3 rounded-lg border-t border-border px-2 py-3 hover:bg-cream"
+                  >
+                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-cream text-primary">
+                      <Phone className="h-4 w-4" />
+                    </span>
+                    <span className="flex-1">
+                      <strong className="block text-sm">Call Us</strong>
+                      <small className="text-muted-foreground">Speak directly</small>
+                    </span>
+                    <span className="text-primary">›</span>
+                  </a>
+                )}
+                {whatsapp ? (
+                  <a
+                    href={`${whatsappHref}?text=${encodeURIComponent("Hello, I would like to arrange an online meeting with a Najm Estates advisor.")}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-3 rounded-lg border-t border-border px-2 py-3 hover:bg-cream"
+                  >
+                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-cream text-primary">
+                      <Video className="h-4 w-4" />
+                    </span>
+                    <span className="flex-1">
+                      <strong className="block text-sm">Book Online Meeting</strong>
+                      <small className="text-muted-foreground">Virtual property consultation</small>
+                    </span>
+                    <span className="text-primary">›</span>
+                  </a>
+                ) : (
+                  <Link
+                    href="/contact"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      navigateWithLoader("/contact?meeting=1");
+                    }}
+                    className="flex items-center gap-3 rounded-lg border-t border-border px-2 py-3 hover:bg-cream"
+                  >
+                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-cream text-primary">
+                      <Video className="h-4 w-4" />
+                    </span>
+                    <span className="flex-1">
+                      <strong className="block text-sm">Book Online Meeting</strong>
+                      <small className="text-muted-foreground">Virtual property consultation</small>
+                    </span>
+                    <span className="text-primary">›</span>
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         <div className="relative z-10 flex shrink-0 items-center gap-1 xl:hidden">
-          <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Chat on WhatsApp"
-            className="rounded-lg p-2 text-primary hover:bg-cream"
-          >
-            ◉
-          </a>
-          <a
-            href={phoneHref}
-            aria-label="Call us"
-            className="rounded-lg p-2 text-primary hover:bg-cream"
-          >
-            <Phone className="h-4 w-4" />
-          </a>
+          {whatsapp && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Chat on WhatsApp"
+              className="rounded-lg p-2 text-primary hover:bg-cream"
+            >
+              ◉
+            </a>
+          )}
+          {phone && (
+            <a
+              href={phoneHref}
+              aria-label="Call us"
+              className="rounded-lg p-2 text-primary hover:bg-cream"
+            >
+              <Phone className="h-4 w-4" />
+            </a>
+          )}
           <button
             className="rounded-lg p-2 text-primary hover:bg-cream"
             onClick={() => setOpen(!open)}
@@ -421,22 +451,37 @@ export function Nav() {
           </button>
           {advisorOpen && (
             <div className="flex flex-col gap-3 rounded-lg bg-cream p-3 text-sm">
-              <a href={whatsappHref} target="_blank" rel="noreferrer">
-                WhatsApp <span className="text-muted-foreground">· Chat with an advisor</span>
-              </a>
-              <a href={phoneHref}>
-                Call Us <span className="text-muted-foreground">· Speak directly</span>
-              </a>
-              <Link
-                href="/contact?meeting=1"
-                onClick={(event) => {
-                  event.preventDefault();
-                  navigateWithLoader("/contact?meeting=1");
-                }}
-              >
-                Book Online Meeting{" "}
-                <span className="text-muted-foreground">· Virtual property consultation</span>
-              </Link>
+              {whatsapp && (
+                <a href={whatsappHref} target="_blank" rel="noreferrer">
+                  WhatsApp <span className="text-muted-foreground">· Chat with an advisor</span>
+                </a>
+              )}
+              {phone && (
+                <a href={phoneHref}>
+                  Call Us <span className="text-muted-foreground">· Speak directly</span>
+                </a>
+              )}
+              {whatsapp ? (
+                <a
+                  href={`${whatsappHref}?text=${encodeURIComponent("Hello, I would like to arrange an online meeting with a Najm Estates advisor.")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Book Online Meeting{" "}
+                  <span className="text-muted-foreground">· Virtual property consultation</span>
+                </a>
+              ) : (
+                <Link
+                  href="/contact?meeting=1"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    navigateWithLoader("/contact?meeting=1");
+                  }}
+                >
+                  Book Online Meeting{" "}
+                  <span className="text-muted-foreground">· Virtual property consultation</span>
+                </Link>
+              )}
             </div>
           )}
         </div>
@@ -447,14 +492,22 @@ export function Nav() {
 
 type FooterData = {
   phone: string;
+  whatsapp: string;
   email: string;
+  instagramUrl: string;
+  linkedinUrl: string;
+  xUrl: string;
   office: ContactOffice | null;
   cities: string[];
 };
 
 const FOOTER_FALLBACK: FooterData = {
   phone: DEFAULT_CONTACT_SETTINGS.phone,
+  whatsapp: DEFAULT_CONTACT_SETTINGS.whatsapp,
   email: DEFAULT_CONTACT_SETTINGS.email,
+  instagramUrl: DEFAULT_CONTACT_SETTINGS.instagramUrl,
+  linkedinUrl: DEFAULT_CONTACT_SETTINGS.linkedinUrl,
+  xUrl: DEFAULT_CONTACT_SETTINGS.xUrl,
   office: DEFAULT_CONTACT_SETTINGS.offices[0] ?? null,
   cities: ["Riyadh", "Jeddah", "Dammam", "AlUla"],
 };
@@ -541,6 +594,7 @@ export function SubscribeSection() {
 
 export function Footer() {
   const data = useFooterData();
+  const isTeamPage = usePathname() === "/agents";
 
   const explore = [
     { label: "Home", href: "/" },
@@ -548,7 +602,7 @@ export function Footer() {
     { label: "Investment Vault", href: "/#vault" },
     { label: "Giga Projects", href: "/#projects" },
     { label: "Knowledge Hub", href: "/knowledge" },
-    { label: "Find an agent", href: "/agents" },
+    { label: "Our Team", href: "/agents" },
   ];
   const company = [
     { label: "About us", href: "/about" },
@@ -565,36 +619,42 @@ export function Footer() {
   const officeLine = data?.office
     ? [data.office.address, officeCity].filter(Boolean).join(", ")
     : "";
+  const socials = [
+    { label: "Instagram", href: data?.instagramUrl },
+    { label: "LinkedIn", href: data?.linkedinUrl },
+    { label: "X", href: data?.xUrl },
+  ].filter((item) => item.href && /^https:\/\//i.test(item.href));
 
   return (
     <footer className="px-3 pb-3">
       <div className="overflow-hidden rounded-[2rem] bg-ink text-ink-foreground">
-        {/* CTA band */}
-        <div className="grid gap-8 bg-primary px-6 py-14 text-primary-foreground md:grid-cols-[1.4fr_1fr] md:items-end md:px-12">
-          <h2 className="display-lg max-w-2xl">
-            Find the address that <span className="fancy !text-primary-foreground">defines</span>{" "}
-            you.
-          </h2>
-          <div className="flex flex-col gap-4 md:items-end">
-            <p className="max-w-sm text-primary-foreground/80 md:text-right">
-              Speak to an advisor today — private viewings across Riyadh, Jeddah and beyond.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/contact"
-                className="rounded-full bg-primary-foreground px-6 py-3 text-sm font-medium text-primary transition-transform hover:-translate-y-0.5"
-              >
-                Book a consultation
-              </Link>
-              <Link
-                href="/properties"
-                className="rounded-full bg-ink px-6 py-3 text-sm font-medium text-ink-foreground transition-transform hover:-translate-y-0.5"
-              >
-                Browse homes
-              </Link>
+        {!isTeamPage && (
+          <div className="grid gap-8 bg-primary px-6 py-14 text-primary-foreground md:grid-cols-[1.4fr_1fr] md:items-end md:px-12">
+            <h2 className="display-lg max-w-2xl">
+              Find the address that <span className="fancy !text-primary-foreground">defines</span>{" "}
+              you.
+            </h2>
+            <div className="flex flex-col gap-4 md:items-end">
+              <p className="max-w-sm text-primary-foreground/80 md:text-right">
+                Speak to an advisor today — private viewings across Riyadh, Jeddah and beyond.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href="/contact"
+                  className="rounded-full bg-primary-foreground px-6 py-3 text-sm font-medium text-primary transition-transform hover:-translate-y-0.5"
+                >
+                  Book a consultation
+                </Link>
+                <Link
+                  href="/properties"
+                  className="rounded-full bg-ink px-6 py-3 text-sm font-medium text-ink-foreground transition-transform hover:-translate-y-0.5"
+                >
+                  Browse homes
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="mx-auto max-w-7xl px-6 pt-16 md:px-12">
           <div className="grid gap-12 lg:grid-cols-[1.2fr_2fr]">
@@ -675,17 +735,21 @@ export function Footer() {
               © {new Date().getFullYear()} Najm Estate · Licensed by REGA
               {officeLine ? ` · ${officeLine}` : ""}
             </p>
-            <div className="flex gap-2">
-              {["Instagram", "LinkedIn", "X"].map((s) => (
-                <a
-                  key={s}
-                  href="#"
-                  className="rounded-full bg-ink-foreground/5 px-4 py-2 transition-colors hover:bg-primary hover:text-primary-foreground"
-                >
-                  {s}
-                </a>
-              ))}
-            </div>
+            {socials.length > 0 && (
+              <div className="flex gap-2">
+                {socials.map((s) => (
+                  <a
+                    key={s.label}
+                    href={s.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-full bg-ink-foreground/5 px-4 py-2 transition-colors hover:bg-primary hover:text-primary-foreground"
+                  >
+                    {s.label}
+                  </a>
+                ))}
+              </div>
+            )}
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}

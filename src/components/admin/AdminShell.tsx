@@ -51,7 +51,7 @@ const NAV = [
   { title: "Properties", url: "/admin/properties", icon: Building2 },
   { title: "Locations", url: "/admin/locations", icon: MapPin },
   { title: "Destinations", url: "/admin/destinations", icon: MapPin },
-  { title: "Agents", url: "/admin/agents", icon: UserRound },
+  { title: "Our Team", url: "/admin/agents", icon: UserRound },
   { title: "Homepage Search", url: "/admin/search-filters", icon: SlidersHorizontal },
   { title: "Future Projects", url: "/admin/future-projects", icon: Rocket },
   { title: "About & Team", url: "/admin/about", icon: Info },
@@ -73,9 +73,7 @@ function AppSidebar() {
     const refresh = () =>
       fetch("/api/admin/requests?type=counts", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d: { counts: { NEW: number } } | null) =>
-          d && setNewCount(d.counts.NEW)
-        )
+        .then((d: { counts: { NEW: number } } | null) => d && setNewCount(d.counts.NEW))
         .catch(() => {});
 
     void refresh();
@@ -87,10 +85,7 @@ function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="px-3 py-5">
-        <Link
-          href="/admin"
-          className="flex items-center gap-2 text-xl font-medium tracking-tight"
-        >
+        <Link href="/admin" className="flex items-center gap-2 text-xl font-medium tracking-tight">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
             N
           </span>
@@ -111,11 +106,7 @@ function AppSidebar() {
                 <SidebarMenuItem key={n.url}>
                   <SidebarMenuButton
                     asChild
-                    isActive={
-                      n.url === "/admin"
-                        ? path === n.url
-                        : path.startsWith(n.url)
-                    }
+                    isActive={n.url === "/admin" ? path === n.url : path.startsWith(n.url)}
                     tooltip={n.title}
                     size="lg"
                     className="rounded-full data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-primary data-[active=true]:hover:text-primary-foreground"
@@ -164,10 +155,7 @@ function AppSidebar() {
 
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={() => signOut({ redirectTo: "/login" })}
-              tooltip="Sign out"
-            >
+            <SidebarMenuButton onClick={() => signOut({ redirectTo: "/login" })} tooltip="Sign out">
               <LogOut className="h-5 w-5" />
               <span>Sign out</span>
             </SidebarMenuButton>
@@ -223,17 +211,9 @@ export function PageHeader({
   );
 }
 
-export function Panel({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div
-      className={`min-w-0 rounded-[1.75rem] bg-background p-5 md:p-6 ${className}`}
-    >
+    <div className={`min-w-0 rounded-[1.75rem] bg-background p-5 md:p-6 ${className}`}>
       {children}
     </div>
   );

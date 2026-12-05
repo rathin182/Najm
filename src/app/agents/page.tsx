@@ -1,95 +1,468 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BadgeCheck, BriefcaseBusiness, MapPin, Search, Star } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  BadgeCheck,
+  BriefcaseBusiness,
+  Languages,
+  MapPin,
+  MessageCircle,
+  Phone,
+  UserRound,
+  Video,
+} from "lucide-react";
 import { useReveal } from "@/components/site/motion";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
+type AssignedListing = { id: string; title: string; slug: string; city: string };
 type Agent = {
   id: string;
   name: string;
   role: string;
+  phone: string;
+  whatsapp: string | null;
   experienceYears: number;
-  review: number | null;
   verified: boolean;
   address: string;
   languages: string[];
+  specialization: string;
+  markets: string[];
+  qualifications: string[];
   description: string | null;
   image: string | null;
-  listingCount: number;
+  isLeadership: boolean;
+  sortOrder: number;
+  listings: AssignedListing[];
 };
+
+const STANDARDS = [
+  {
+    title: "Knowledge Before Advice",
+    description: "Continuous training and a thorough understanding of the markets we serve.",
+  },
+  {
+    title: "Analysis Before Recommendation",
+    description: "Property recommendations guided by research, value and suitability.",
+  },
+  {
+    title: "Clients Before Transactions",
+    description: "Your requirements and long-term objectives remain central to our approach.",
+  },
+  {
+    title: "Relationships Beyond Ownership",
+    description: "Responsive communication and continued support beyond the purchase.",
+  },
+];
+
+function phoneLink(phone: string) {
+  return `tel:${phone.replace(/[^+\d]/g, "")}`;
+}
+function whatsappLink(number: string, text = "") {
+  const digits = number.replace(/\D/g, "");
+  return digits ? `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}` : "";
+}
+
+function ProfileCard({ agent, onView }: { agent: Agent; onView: (agent: Agent) => void }) {
+  const whatsApp = agent.whatsapp || "";
+  const meetingMessage = `Hello, I would like to arrange an online meeting with ${agent.name}.`;
+  return (
+    <article
+      className="overflow-hidden rounded-[1.5rem] border border-border/70 bg-background p-3 shadow-sm"
+      data-reveal
+    >
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[1.1rem] bg-[#e8eee8]">
+        {agent.image ? (
+          <img
+            src={agent.image}
+            alt={agent.name}
+            loading="lazy"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center text-[#a9bbb0]">
+            <UserRound className="h-16 w-16" />
+            <span className="mt-2 text-xs text-muted-foreground">Portrait not added</span>
+          </div>
+        )}
+        {agent.verified && (
+          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium text-primary">
+            <BadgeCheck className="h-4 w-4" />
+            Verified
+          </span>
+        )}
+      </div>
+      <div className="p-3">
+        <h3 className="text-xl font-medium">{agent.name}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">{agent.role}</p>
+        {agent.specialization && (
+          <p className="mt-3 text-sm">
+            <span className="text-muted-foreground">Specialization</span>
+            <span className="mt-0.5 block font-medium">{agent.specialization}</span>
+          </p>
+        )}
+        {agent.markets.length > 0 && (
+          <p className="mt-2 text-sm">
+            <span className="text-muted-foreground">Markets covered</span>
+            <span className="mt-0.5 block font-medium">{agent.markets.join(", ")}</span>
+          </p>
+        )}
+        {agent.languages.length > 0 && (
+          <p className="mt-2 flex gap-2 text-sm">
+            <Languages className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span>
+              <span className="text-muted-foreground">Languages</span>
+              <span className="mt-0.5 block font-medium">{agent.languages.join(", ")}</span>
+            </span>
+          </p>
+        )}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {whatsApp ? (
+            <a
+              href={whatsappLink(whatsApp)}
+              target="_blank"
+              rel="noreferrer"
+              className="flex flex-col items-center justify-center gap-1 rounded-xl bg-cream px-2 py-3 text-xs font-medium hover:bg-primary/10"
+            >
+              <MessageCircle className="h-4 w-4 text-primary" />
+              WhatsApp
+            </a>
+          ) : (
+            <span className="flex flex-col items-center justify-center gap-1 rounded-xl bg-cream/50 px-2 py-3 text-xs text-muted-foreground">
+              <MessageCircle className="h-4 w-4" />
+              WhatsApp
+            </span>
+          )}
+          {agent.phone ? (
+            <a
+              href={phoneLink(agent.phone)}
+              className="flex flex-col items-center justify-center gap-1 rounded-xl bg-cream px-2 py-3 text-xs font-medium hover:bg-primary/10"
+            >
+              <Phone className="h-4 w-4 text-primary" />
+              Call
+            </a>
+          ) : (
+            <span className="flex flex-col items-center justify-center gap-1 rounded-xl bg-cream/50 px-2 py-3 text-xs text-muted-foreground">
+              <Phone className="h-4 w-4" />
+              Call
+            </span>
+          )}
+          {/* {whatsApp ? (
+            <a
+              href={whatsappLink(whatsApp, meetingMessage)}
+              target="_blank"
+              rel="noreferrer"
+              className="flex flex-col items-center justify-center gap-1 rounded-xl bg-cream px-2 py-3 text-xs font-medium hover:bg-primary/10"
+            >
+              <Video className="h-4 w-4 text-primary" />
+              Meeting
+            </a>
+          ) : (
+            <span className="flex flex-col items-center justify-center gap-1 rounded-xl bg-cream/50 px-2 py-3 text-xs text-muted-foreground">
+              <Video className="h-4 w-4" />
+              Meeting
+            </span>
+          )} */}
+        </div>
+        <button
+          type="button"
+          onClick={() => onView(agent)}
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-ink"
+        >
+          View Profile <ArrowUpRight className="h-4 w-4" />
+        </button>
+      </div>
+    </article>
+  );
+}
 
 export default function AgentsPage() {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [query, setQuery] = useState("");
-  const [role, setRole] = useState("All roles");
-  const [location, setLocation] = useState("All locations");
-  const [language, setLanguage] = useState("All languages");
+  const [selected, setSelected] = useState<Agent | null>(null);
 
   useEffect(() => {
     let active = true;
     fetch("/api/agents", { cache: "no-store" })
       .then(async (response) => {
-        if (!response.ok) throw new Error("Could not load agent profiles.");
+        if (!response.ok) throw new Error("Could not load team profiles.");
         return response.json() as Promise<Agent[]>;
       })
-      .then((rows) => { if (active && Array.isArray(rows)) setAgents(rows.map((agent) => ({ ...agent, languages: agent.languages ?? [] }))); })
-      .catch(() => { if (active) setError(true); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      .then((rows) => {
+        if (active && Array.isArray(rows))
+          setAgents(
+            rows.map((agent) => ({
+              ...agent,
+              languages: agent.languages ?? [],
+              markets: agent.markets ?? [],
+              qualifications: agent.qualifications ?? [],
+              listings: agent.listings ?? [],
+            })),
+          );
+      })
+      .catch(() => {
+        if (active) setError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const roles = useMemo(() => ["All roles", ...Array.from(new Set(agents.map((agent) => agent.role).filter(Boolean))).sort()], [agents]);
-  const locations = useMemo(() => ["All locations", ...Array.from(new Set(agents.map((agent) => agent.address.split(",").at(-1)?.trim()).filter((value): value is string => Boolean(value)))).sort()], [agents]);
-  const languages = useMemo(() => ["All languages", ...Array.from(new Set(agents.flatMap((agent) => agent.languages))).sort()], [agents]);
-  const filtered = agents.filter((agent) => {
-    const text = `${agent.name} ${agent.role} ${agent.address} ${agent.description ?? ""} ${agent.languages.join(" ")}`.toLowerCase();
-    const agentLocation = agent.address.split(",").at(-1)?.trim();
-    return text.includes(query.trim().toLowerCase()) && (role === "All roles" || agent.role === role) && (location === "All locations" || agentLocation === location) && (language === "All languages" || agent.languages.includes(language));
-  });
-  useReveal([filtered.length]);
+  const leadership = useMemo(() => agents.filter((agent) => agent.isLeadership), [agents]);
+  const advisors = useMemo(() => agents.filter((agent) => !agent.isLeadership), [agents]);
+  useReveal([agents.length, loading]);
 
   return (
-    <main className="min-h-screen px-4 pb-24 pt-32 md:px-6">
-      <div className="mx-auto max-w-[1400px]">
-        <p className="mb-3 text-sm text-muted-foreground">Najm Estate advisors</p>
-        <h1 className="display-xl"><span className="fancy">Find your</span> agent</h1>
-        <p className="mt-5 max-w-2xl text-lg text-muted-foreground">Meet our property specialists and find the right advisor for your search.</p>
+    <main className="px-4 pb-20 pt-28 md:px-6 md:pt-32">
+      <div className="mx-auto max-w-[1180px]">
+        <header
+          className="rounded-[1.75rem] bg-[#183B32] px-6 py-16 text-center sm:px-12 sm:py-[4.75rem] text-white"
+          data-reveal
+        >
+          <h1 className="mx-auto max-w-5xl text-3xl font-medium leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+            The People Behind Your Property Journey.
+          </h1>
 
-        <div className="mt-10 grid gap-3 rounded-[1.5rem] bg-cream p-4 md:grid-cols-[minmax(220px,1fr)_repeat(3,minmax(160px,220px))] md:p-5">
-          <label className="flex items-center gap-3 rounded-full bg-background px-5 py-3.5">
-            <Search className="h-4 w-4 shrink-0 text-primary" />
-            <span className="sr-only">Search agents</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, expertise or location" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
-          </label>
-          <label className="sr-only" htmlFor="agent-role">Filter by role</label>
-          <select id="agent-role" value={role} onChange={(event) => setRole(event.target.value)} className="rounded-full border-0 bg-background px-5 py-3.5 text-sm outline-none focus:ring-2 focus:ring-primary/30">{roles.map((item) => <option key={item}>{item}</option>)}</select>
-          <label className="sr-only" htmlFor="agent-location">Filter by location</label>
-          <select id="agent-location" value={location} onChange={(event) => setLocation(event.target.value)} className="rounded-full border-0 bg-background px-5 py-3.5 text-sm outline-none focus:ring-2 focus:ring-primary/30">{locations.map((item) => <option key={item}>{item}</option>)}</select>
-          <label className="sr-only" htmlFor="agent-language">Filter by language</label>
-          <select id="agent-language" value={language} onChange={(event) => setLanguage(event.target.value)} className="rounded-full border-0 bg-background px-5 py-3.5 text-sm outline-none focus:ring-2 focus:ring-primary/30">{languages.map((item) => <option key={item}>{item}</option>)}</select>
-        </div>
+          <p className="mx-auto mt-6 max-w-3xl text-base font-medium leading-relaxed text-[#c0bebe] sm:text-lg">
+            Real estate decisions deserve more than a sales conversation. Our team combines market
+            knowledge, analytical thinking and personal attention to help you discover opportunities
+            that align with your ambitions.
+          </p>
 
-        <div className="mt-8 flex items-center justify-between text-sm text-muted-foreground"><span>{loading ? "Loading advisors…" : `${filtered.length} ${filtered.length === 1 ? "advisor" : "advisors"}`}</span></div>
-        {error && <p className="mt-8 rounded-2xl bg-cream p-6 text-muted-foreground">Agent profiles are temporarily unavailable. Please try again later.</p>}
-        {!loading && !error && filtered.length === 0 && <p className="mt-8 rounded-2xl bg-cream p-8 text-muted-foreground">{agents.length ? "No agents match those filters. Try another search." : "Agent profiles will appear here once they are published."}</p>}
-        {loading && <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }, (_, index) => <div key={index} className="aspect-[4/5] animate-pulse rounded-[1.5rem] bg-cream" />)}</div>}
-        {!loading && !error && filtered.length > 0 && <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((agent) => <article key={agent.id} className="group overflow-hidden rounded-[1.5rem] bg-cream" data-reveal>
-            <div className="relative aspect-[4/3] overflow-hidden bg-secondary">{agent.image ? <img src={agent.image} alt={agent.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center text-6xl font-medium text-primary/50">{agent.name.slice(0, 1)}</div>}
-              {agent.verified && <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-2 text-xs font-semibold text-emerald-900 shadow-sm"><BadgeCheck className="h-4 w-4" />Verified</span>}
+          <p className="mt-6 text-base font-semibold text-white sm:text-lg">
+            Professional expertise. Personal commitment.
+          </p>
+        </header>
+
+        {loading && (
+          <div className="mt-12 grid gap-5 lg:grid-cols-2">
+            <div className="h-80 animate-pulse rounded-2xl bg-cream" />
+            <div className="h-80 animate-pulse rounded-2xl bg-cream" />
+          </div>
+        )}
+        {error && (
+          <p className="mt-10 rounded-2xl bg-cream p-6 text-muted-foreground">
+            Team profiles are temporarily unavailable. Please try again later.
+          </p>
+        )}
+        {!loading && !error && agents.length === 0 && (
+          <p className="mt-10 rounded-2xl bg-cream p-8 text-center text-muted-foreground">
+            Team profiles will appear here when confirmed profiles are added.
+          </p>
+        )}
+
+        {!loading && !error && leadership.length > 0 && (
+          <section className="mt-14" aria-labelledby="leadership-title">
+            <div className="mb-6 w-full">
+              <h2 id="leadership-title" className="text-2xl font-medium sm:text-3xl">
+                Leadership Team
+              </h2>
+              <p className="mt-2 font-medium text-primary">
+                Setting the direction. Defining the standards.
+              </p>
+              <p className="mt-3 text-muted-foreground">
+                Our leadership is driven by a shared commitment to intelligent property acquisition,
+                professional excellence and lasting client relationships.
+              </p>
             </div>
-            <div className="p-5">
-              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="truncate text-xl font-medium">{agent.name}</h2><p className="mt-1 text-sm text-primary">{agent.role}</p></div>{agent.review != null && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-background px-2.5 py-1 text-sm"><Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{agent.review.toFixed(1)}</span>}</div>
-              <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0 text-primary" />{agent.address}</p>
-              {agent.languages.length > 0 && <p className="mt-2 text-sm text-muted-foreground">Languages: {agent.languages.join(", ")}</p>}
-              <p className="mt-4 line-clamp-3 min-h-[4.5rem] text-sm leading-relaxed text-muted-foreground">{agent.description || "Speak with this advisor about your property search."}</p>
-              <div className="mt-5 flex items-center gap-1.5 border-t border-border/70 pt-4 text-sm text-muted-foreground"><BriefcaseBusiness className="h-4 w-4 text-primary" />{agent.experienceYears} {agent.experienceYears === 1 ? "year" : "years"} experience<span className="mx-1">·</span>{agent.listingCount} active {agent.listingCount === 1 ? "listing" : "listings"}</div>
+            <div className="grid gap-5 lg:grid-cols-2">
+              {leadership.map((agent) => (
+                <ProfileCard key={agent.id} agent={agent} onView={setSelected} />
+              ))}
             </div>
-          </article>)}
-        </div>}
+          </section>
+        )}
+
+        {!loading && !error && advisors.length > 0 && (
+          <section className="mt-14" aria-labelledby="advisors-title">
+            <div className="mb-6 ">
+              <h2 id="advisors-title" className="text-2xl font-medium sm:text-3xl">
+                Property &amp; Investment Advisors
+              </h2>
+              <p className="mt-2 font-medium text-primary">
+                Understanding your ambitions. Finding the right opportunities.
+              </p>
+              <p className="mt-3 text-muted-foreground">
+                Our advisors focus on understanding your requirements, simplifying complex property
+                decisions and guiding you through every stage of your acquisition journey.
+              </p>
+              <p className="mt-2 text-muted-foreground">
+                Whether you are buying locally or from another country, our approach remains
+                personal, professional and focused on your objectives.
+              </p>
+            </div>
+            <div className="grid gap-5 lg:grid-cols-3">
+              {advisors.map((agent) => (
+                <ProfileCard key={agent.id} agent={agent} onView={setSelected} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="mt-14" aria-labelledby="standards-title">
+          <h2 id="standards-title" className="text-2xl font-medium sm:text-3xl">
+            Our Professional Standards
+          </h2>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {STANDARDS.map((standard) => (
+              <article key={standard.title} className="rounded-2xl bg-cream p-5" data-reveal>
+                <h3 className="font-semibold text-primary">{standard.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {standard.description}
+                </p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section
+          className="mt-14 rounded-[1.75rem] bg-[#18523f] px-6 py-10 text-center text-white sm:px-10 sm:py-12"
+          aria-labelledby="team-contact-title"
+          data-reveal
+        >
+          <BriefcaseBusiness className="mx-auto h-6 w-6 text-white/75" />
+          <h2 id="team-contact-title" className="mt-4 text-2xl font-medium sm:text-3xl">
+            Good Decisions Begin With Good Conversations.
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl text-white/75">
+            Wherever you are in your property journey, our team is here to help you take the next
+            step with confidence.
+          </p>
+          <Link
+            href="/contact"
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-medium text-primary transition-transform hover:-translate-y-0.5"
+          >
+            Speak to an Advisor <ArrowUpRight className="h-4 w-4" />
+          </Link>
+        </section>
       </div>
+
+      <Dialog
+        open={selected !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelected(null);
+        }}
+      >
+        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto rounded-[1.5rem] p-4 sm:p-6">
+          {selected && (
+            <div className="grid gap-6 sm:grid-cols-[minmax(220px,0.8fr)_1.2fr]">
+              <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-cream sm:aspect-[4/5]">
+                {selected.image ? (
+                  <img
+                    src={selected.image}
+                    alt={selected.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-muted-foreground">
+                    <UserRound className="h-16 w-16" />
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0 py-2">
+                <DialogHeader>
+                  <p className="text-sm font-medium text-primary">{selected.role}</p>
+                  <DialogTitle className="text-3xl">{selected.name}</DialogTitle>
+                  <DialogDescription>
+                    {selected.isLeadership ? "Leadership Team" : "Property & Investment Advisor"}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="mt-6 space-y-4 text-sm">
+                  {selected.specialization && (
+                    <ProfileDetail label="Specialization">{selected.specialization}</ProfileDetail>
+                  )}
+                  {selected.markets.length > 0 && (
+                    <ProfileDetail label="Markets covered">
+                      {selected.markets.join(", ")}
+                    </ProfileDetail>
+                  )}
+                  {selected.languages.length > 0 && (
+                    <ProfileDetail label="Languages spoken">
+                      {selected.languages.join(", ")}
+                    </ProfileDetail>
+                  )}
+                  {selected.qualifications.length > 0 && (
+                    <ProfileDetail label="Qualifications">
+                      {selected.qualifications.join(" · ")}
+                    </ProfileDetail>
+                  )}
+                  <ProfileDetail label="Verified experience">
+                    {selected.verified
+                      ? `${selected.experienceYears} ${selected.experienceYears === 1 ? "year" : "years"}`
+                      : "Pending confirmation"}
+                  </ProfileDetail>
+                  <ProfileDetail label="Biography">
+                    {selected.description || "Biography not added."}
+                  </ProfileDetail>
+                  {selected.listings.length > 0 && (
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Assigned properties
+                      </p>
+                      <ul className="mt-2 space-y-2">
+                        {selected.listings.map((listing) => (
+                          <li key={listing.id}>
+                            <Link
+                              href={`/properties/${listing.slug}`}
+                              className="inline-flex items-center gap-2 font-medium text-primary hover:underline"
+                            >
+                              {listing.title}
+                              {listing.city ? ` · ${listing.city}` : ""}
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {selected.whatsapp && (
+                    <a
+                      href={whatsappLink(selected.whatsapp)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2.5 text-sm font-medium"
+                    >
+                      <MessageCircle className="h-4 w-4 text-primary" />
+                      WhatsApp
+                    </a>
+                  )}
+                  {selected.phone && (
+                    <a
+                      href={phoneLink(selected.phone)}
+                      className="inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2.5 text-sm font-medium"
+                    >
+                      <Phone className="h-4 w-4 text-primary" />
+                      Call
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </main>
+  );
+}
+
+function ProfileDetail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-1 leading-relaxed">{children}</p>
+    </div>
   );
 }

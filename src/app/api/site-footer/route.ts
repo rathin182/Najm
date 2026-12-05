@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import {
-  DEFAULT_CONTACT_SETTINGS,
-  toContactSettings,
-} from "@/lib/contact-settings";
+import { DEFAULT_CONTACT_SETTINGS, toContactSettings } from "@/lib/contact-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -40,10 +37,14 @@ export async function GET() {
   return NextResponse.json(
     {
       phone: contact.phone,
+      whatsapp: contact.whatsapp,
       email: contact.email,
+      instagramUrl: contact.instagramUrl,
+      linkedinUrl: contact.linkedinUrl,
+      xUrl: contact.xUrl,
       office: contact.offices[0] ?? null,
       cities,
     },
-    { headers: { "Cache-Control": "no-store" } }
+    { headers: { "Cache-Control": "no-store" } },
   );
 }

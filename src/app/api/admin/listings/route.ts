@@ -11,7 +11,7 @@ const featureGroup = z.object({
   items: z.array(z.object({ label: z.string().trim().max(120), value: z.string().trim().max(300) })).max(100),
 });
 const propertySchema = z.object({
-  id: z.string().min(1).max(200), title: z.string().trim().min(1).max(200), city: z.string().trim().min(1).max(100), district: z.string().trim().max(150), destinationId: z.string().min(1).max(200).nullable().optional(), agentId: z.string().min(1).max(200).nullable().optional(),
+  id: z.string().min(1).max(200), title: z.string().trim().min(1).max(200), city: z.string().trim().min(1).max(100), district: z.string().trim().max(150), destinationId: z.string().min(1).max(200).nullable().optional(), projectId: z.string().min(1).max(200).nullable().optional(), agentId: z.string().min(1).max(200).nullable().optional(),
   type: z.string().trim().min(1).max(100), price: z.number().int().positive(), area: z.number().positive(), beds: z.number().int().nonnegative(), baths: z.number().int().nonnegative(),
   short: z.string().max(500), description: z.string().max(20000), images: z.array(z.string().url().or(z.string().startsWith("/"))).min(1).max(50),
   featured: z.boolean().optional(), featuredPlacement: z.enum(["PROPERTIES", "PROJECTS"]).default("PROPERTIES"), investment: z.object({ yield: z.number().nonnegative(), label: z.string().max(120) }).optional(), status: z.enum(["Ready", "Off-plan"]), year: z.number().int().min(1800).max(2200),
@@ -34,7 +34,7 @@ const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace
 export async function GET() {
   const { error } = await guard(["ADMIN"]);
   if (error) return error;
-  const listings = await prisma.listing.findMany({ orderBy: { updatedAt: "desc" }, include: { media: { orderBy: { position: "asc" } } } });
+  const listings = await prisma.listing.findMany({ orderBy: { updatedAt: "desc" }, include: { media: { orderBy: { position: "asc" } }, project: { select: { name: true } } } });
   return Response.json(listings.map(listingToProperty));
 }
 
@@ -65,6 +65,9 @@ export async function POST(request: Request) {
   if (p.destinationId && !(await prisma.destination.findUnique({ where: { id: p.destinationId }, select: { id: true } }))) {
     return Response.json({ error: "Choose a valid destination or clear the optional destination field." }, { status: 400 });
   }
+  if (p.projectId && !(await prisma.project.findUnique({ where: { id: p.projectId }, select: { id: true } }))) {
+    return Response.json({ error: "Choose a valid project or clear the optional project field." }, { status: 400 });
+  }
   if (p.agentId && !(await prisma.agent.findUnique({ where: { id: p.agentId }, select: { id: true } }))) {
     return Response.json({ error: "Choose a valid agent or clear the optional agent field." }, { status: 400 });
   }
@@ -80,7 +83,7 @@ export async function POST(request: Request) {
   const data = {
     ownerId: session!.user.id, slug, title: p.title, description: p.description || p.short, listingType, category, propertyType: p.type,
     price: BigInt(p.price), featured: !!p.featured, featuredPlacement: p.featuredPlacement, bedrooms: p.beds, bathrooms: p.baths, furnished: p.details?.furnishing.toLowerCase().includes("furnished") ?? false,
-    floors: Number.parseInt(p.details?.floors ?? "", 10) || null, yearBuilt: p.year, areaSqm: Math.round(p.area), locality: p.district || null, city: configuredLocation.name, destinationId: p.destinationId || null, agentId: p.agentId || null, state: "Saudi Arabia",
+    floors: Number.parseInt(p.details?.floors ?? "", 10) || null, yearBuilt: p.year, areaSqm: Math.round(p.area), locality: p.district || null, city: configuredLocation.name, destinationId: p.destinationId || null, projectId: p.projectId || null, agentId: p.agentId || null, state: "Saudi Arabia",
     latitude: p.details?.lat ?? null, longitude: p.details?.lng ?? null, isOffPlan: p.status === "Off-plan", amenities: p.amenities.map(encodeAmenity), keyFeatures: (p.details?.features ?? []).flatMap((group) => group.items.filter((item) => item.label.trim() || item.value.trim()).map((item) => [group.heading, item.label, item.value].filter(Boolean).join(": "))),
     projectedYield: p.investment ? String(p.investment.yield) : null, tier: p.investment?.label ?? null, badge: p.short || null, details,
     status: p.published ? "LIVE" as const : "DRAFT" as const, publishedAt: p.published ? new Date() : null,
@@ -94,7 +97,7 @@ export async function POST(request: Request) {
         : await tx.listing.create({ data: listingData });
       await tx.listingMedia.deleteMany({ where: { listingId: listing.id } });
       if (media.length) await tx.listingMedia.createMany({ data: media.map((item) => ({ ...item, listingId: listing.id })) });
-      return tx.listing.findUniqueOrThrow({ where: { id: listing.id }, include: { media: { orderBy: { position: "asc" } }, agent: true } });
+      return tx.listing.findUniqueOrThrow({ where: { id: listing.id }, include: { media: { orderBy: { position: "asc" } }, agent: true, project: { select: { name: true } } } });
     });
     return Response.json(listingToProperty(result));
   } catch (cause) {

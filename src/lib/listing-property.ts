@@ -3,7 +3,7 @@ import type { Property } from "@/data/properties";
 import type { AdminProperty, PropertyExtra } from "@/lib/admin-store";
 import { normalizeAmenity } from "@/lib/property-amenities";
 
-type ListingWithMedia = Listing & { media: ListingMedia[]; agent?: Agent | null };
+type ListingWithMedia = Listing & { media: ListingMedia[]; agent?: Agent | null; project?: { name: string } | null };
 
 export function listingToProperty(listing: ListingWithMedia): AdminProperty {
   const details = (
@@ -19,6 +19,7 @@ export function listingToProperty(listing: ListingWithMedia): AdminProperty {
     city: listing.city,
     ...(listing.destinationId ? { destinationId: listing.destinationId } : {}),
     ...(listing.agentId ? { agentId: listing.agentId } : {}),
+    ...(listing.projectId ? { projectId: listing.projectId } : {}),
     district: listing.locality ?? "",
     type: (listing.propertyType ??
       (listing.category === "COMMERCIAL" ? "Commercial" : "Villa")) as Property["type"],
@@ -38,7 +39,7 @@ export function listingToProperty(listing: ListingWithMedia): AdminProperty {
     published: listing.status === "LIVE",
     details: {
       ...details,
-      projectName: details.projectName ?? details.developer,
+      projectName: listing.project?.name ?? details.projectName ?? details.developer,
       state: listing.listingType === "RENT" ? "Rent" : "Sale",
       video:
         listing.media.find((media) => media.kind === "VIDEO_LINK" || media.kind === "VIDEO_UPLOAD")

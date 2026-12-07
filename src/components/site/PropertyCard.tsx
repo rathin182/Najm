@@ -53,8 +53,8 @@ export function PropertyCard({
   const hasPaymentDetails = !!(downPayment || duration);
   const hasHighlights = highlights.length > 0;
   return (
-    <article className="h-full overflow-hidden rounded-[1.5rem] border border-border/60 bg-white shadow-sm transition-shadow hover:shadow-md">
-      <div className="relative z-10 aspect-[1.58/1] bg-secondary sm:aspect-[1.45/1]">
+    <article className="flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-border/60 bg-secondary shadow-sm transition-shadow hover:shadow-md">
+      <div className="relative z-10 aspect-[1.58/1] sm:aspect-[1.45/1] m-1">
         <PropertyCardLink href={href} className="group absolute inset-0 block">
           <img
             src={p.images[0]}
@@ -62,7 +62,7 @@ export function PropertyCard({
             loading="lazy"
             width={1024}
             height={800}
-            className="h-full w-full rounded-[1.35rem] object-cover transition-transform duration-500 group-hover:scale-[1.03] p-1"
+            className="h-full w-full rounded-[1.35rem] object-cover transition-transform duration-500 "
           />
           <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
             <span
@@ -79,54 +79,48 @@ export function PropertyCard({
           </div>
         </PropertyCardLink>
       </div>
-      <div className="flex min-h-[20rem] flex-col p-3 sm:p-3.5">
+      <div className="flex min-h-[22rem] flex-1 flex-col bg-[#ffffff] p-3 pb-1 mt-1.5 mx-1 mb-1 rounded-[1.25rem] sm:p-4 sm:pb-1">
         <PropertyCardLink href={href} className="block">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="truncate text-2xl font-bold leading-tight tracking-tight text-primary sm:text-3xl">
+            <p className="truncate text-xl font-semibold leading-tight tracking-tight text-primary sm:text-3xl">
               {formatSAR(p.price)}
             </p>
             <span className="shrink-0 text-sm text-muted-foreground">{p.type}</span>
           </div>
           <p className="text-sm leading-tight text-muted-foreground">{moneyUSD(p.price)}</p>
-          <h3 className="mt-3 line-clamp-1 text-lg font-semibold leading-tight sm:text-xl">
+          <h3 className="mt-4 line-clamp-1 text-md font-medium leading-tight sm:text-xl">
             {p.title}
           </h3>
-          {details?.projectName && (
-            <p className="line-clamp-1 text-md uppercase tracking-wide text-muted-foreground">
-              {details.projectName}
-            </p>
-          )}
+          <p className="min-h-5 line-clamp-1 text-sm uppercase tracking-wide text-muted-foreground">
+            {details?.projectName || "\u00a0"}
+          </p>
         </PropertyCardLink>
         {hasPropertyDetails && (
-          <div className="mt-3 flex min-h-5 items-center justify-between gap-1 text-sm text-muted-foreground sm:text-md font-semibold">
+          <div className="mt-4 flex min-h-6 flex-wrap items-center justify-between gap-x-2 gap-y-2 text-[11px] font-semibold text-muted-foreground sm:gap-x-3 sm:text-sm">
             {p.beds > 0 && (
               <span className="flex items-center gap-1 whitespace-nowrap">
                 <BedDouble className="h-3.5 w-3.5 text-primary" />
                 {p.beds} Beds
               </span>
             )}
+            {p.beds > 0 && (p.area > 0 || p.baths > 0 || (typeof parking === "number" && parking > 0)) && <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />}
             {p.area > 0 && (
               <span className="flex items-center gap-1 whitespace-nowrap">
                 <Maximize className="h-3.5 w-3.5 text-primary" />
                 {p.area} m²
               </span>
             )}
+            {p.area > 0 && (p.baths > 0 || (typeof parking === "number" && parking > 0)) && <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />}
             {p.baths > 0 && (
               <span className="flex items-center gap-1 whitespace-nowrap">
                 <Bath className="h-3.5 w-3.5 text-primary" />
                 {p.baths} Baths
               </span>
             )}
-            {typeof parking === "number" && parking > 0 && (
-              <span className="flex items-center gap-1 whitespace-nowrap">
-                <CarFront className="h-3.5 w-3.5 text-primary" />
-                {parking} Parking
-              </span>
-            )}
           </div>
         )}
         {hasPaymentDetails && (
-          <div className="mt-2 flex overflow-hidden rounded-full bg-cream text-center text-sm font-semibold text-primary sm:text-md">
+          <div className="mt-2 flex overflow-hidden rounded-sm bg-cream text-center text-sm font-semibold text-primary sm:text-md">
             <span className="flex-1 px-2 py-1.5">
               {downPayment ? `${downPayment} Down Payment` : ""}
             </span>
@@ -134,7 +128,7 @@ export function PropertyCard({
             {duration && <span className="flex-1 px-2 py-1.5">{duration}</span>}
           </div>
         )}
-        <div className="mt-2 min-h-[3.5rem] flex flex-wrap content-start items-start gap-y-1 border-b border-border/50 pb-2 text-sm leading-tight text-muted-foreground">
+        <div className="mt-3 min-h-[3.5rem] flex flex-wrap content-start items-start gap-y-1 border-b border-border/50 pb-2 text-sm leading-tight text-muted-foreground">
           {hasHighlights &&
             highlights.map((highlight, idx) => (
               <span key={`${highlight}-${idx}`} className="inline-flex items-center">
@@ -143,11 +137,11 @@ export function PropertyCard({
                     •
                   </span>
                 )}
-                <span>{highlight}</span>
+                <span className="text-sm">{highlight}</span>
               </span>
             ))}
         </div>
-        <div className="mt-auto flex h-18 shrink-0 items-center gap-2 border-t border-border/50 pt-2">
+        <div className="mt-auto flex h-16 shrink-0 items-center gap-3 pt-2">
           {advisor?.image ? (
             <img
               src={advisor.image}

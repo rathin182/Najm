@@ -8,9 +8,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const { id } = await params;
   const body = await request.json().catch(() => null) as { published?: unknown } | null;
   if (!body || typeof body.published !== "boolean") return Response.json({ error: "Invalid listing update." }, { status: 400 });
-  const listing = await prisma.listing.findUnique({ where: { slug: id }, include: { media: { orderBy: { position: "asc" } } } });
+  const listing = await prisma.listing.findUnique({ where: { slug: id }, include: { media: { orderBy: { position: "asc" } }, project: { select: { name: true } } } });
   if (!listing) return Response.json({ error: "Listing not found." }, { status: 404 });
-  const updated = await prisma.listing.update({ where: { id: listing.id }, data: { status: body.published ? "LIVE" : "DRAFT", publishedAt: body.published ? listing.publishedAt ?? new Date() : null }, include: { media: { orderBy: { position: "asc" } } } });
+  const updated = await prisma.listing.update({ where: { id: listing.id }, data: { status: body.published ? "LIVE" : "DRAFT", publishedAt: body.published ? listing.publishedAt ?? new Date() : null }, include: { media: { orderBy: { position: "asc" } }, project: { select: { name: true } } } });
   return Response.json(listingToProperty(updated));
 }
 
@@ -26,6 +26,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { error } = await guard(["ADMIN"]);
   if (error) return error;
   const { id } = await params;
-  const listing = await prisma.listing.findUnique({ where: { slug: id }, include: { media: { orderBy: { position: "asc" } } } });
+  const listing = await prisma.listing.findUnique({ where: { slug: id }, include: { media: { orderBy: { position: "asc" } }, project: { select: { name: true } } } });
   return listing ? Response.json(listingToProperty(listing)) : Response.json({ error: "Listing not found." }, { status: 404 });
 }

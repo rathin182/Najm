@@ -74,6 +74,7 @@ export type AdminProperty = Property & {
   published: boolean;
   destinationId?: string;
   agentId?: string;
+  projectId?: string;
   details?: PropertyExtra;
 };
 

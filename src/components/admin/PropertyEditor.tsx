@@ -15,6 +15,7 @@ import { PropertyAmenitiesEditor } from "@/components/admin/PropertyAmenitiesEdi
 import { normalizeAmenity } from "@/lib/property-amenities";
 
 type DestinationOption = { id: string; name: string };
+type ProjectOption = { id: string; name: string; city: string; published: boolean };
 type AgentOption = { id: string; name: string; verified: boolean };
 
 export function blankProperty(): AdminProperty {
@@ -75,6 +76,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
   const [categoryTypes, setCategoryTypes] = useState<{ Commercial: string[]; Residential: string[] }>({ Commercial: [...EDITOR_CATEGORY_TYPES.Commercial], Residential: [...EDITOR_CATEGORY_TYPES.Residential] });
   const [locationOptions, setLocationOptions] = useState<string[]>([]);
   const [destinations, setDestinations] = useState<DestinationOption[]>([]);
+  const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [agents, setAgents] = useState<AgentOption[]>([]);
   const [x, setX] = useState<PropertyExtra>(() => extraFor(initial));
   const [busy, setBusy] = useState(false);
@@ -108,6 +110,14 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
     fetch("/api/admin/destinations", { cache: "no-store", credentials: "include" })
       .then((response) => response.ok ? response.json() as Promise<DestinationOption[]> : Promise.reject())
       .then((rows) => { if (!cancelled && Array.isArray(rows)) setDestinations(rows); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/projects", { cache: "no-store", credentials: "include" })
+      .then((response) => response.ok ? response.json() as Promise<ProjectOption[]> : Promise.reject())
+      .then((rows) => { if (!cancelled && Array.isArray(rows)) setProjects(rows); })
       .catch(() => undefined);
     return () => { cancelled = true; };
   }, []);
@@ -257,6 +267,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
             <F label="Status"><select className="field" value={p.status} onChange={(e) => set("status", e.target.value as Property["status"])}><option>Ready</option><option>Off-plan</option></select></F>
             <F label="City / location"><select className="field" value={locationOptions.find((location) => location.toLowerCase() === p.city.trim().toLowerCase()) ?? ""} onChange={(e) => set("city", e.target.value)}><option value="" disabled>Select a location</option>{locationOptions.map((location) => <option key={location} value={location}>{location}</option>)}</select>{p.city && !locationOptions.some((location) => location.toLowerCase() === p.city.trim().toLowerCase()) && <span className="text-xs text-destructive">“{p.city}” is not in Locations. Choose a managed location before saving.</span>}</F>
             <F label="Destination (optional)"><select className="field" value={p.destinationId ?? ""} onChange={(event) => set("destinationId", event.target.value || undefined)}><option value="">No destination</option>{destinations.map((destination) => <option key={destination.id} value={destination.id}>{destination.name}</option>)}</select></F>
+            <F label="Project (optional)"><select className="field" value={p.projectId ?? ""} onChange={(event) => set("projectId", event.target.value || undefined)}><option value="">No project</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}{project.city ? ` · ${project.city}` : ""}{project.published ? "" : " · Draft"}</option>)}</select><span className="text-xs text-muted-foreground">Choose a project managed in Admin → Projects, or leave unassigned.</span></F>
             <F label="District"><input className="field" value={p.district} onChange={(e) => set("district", e.target.value)} placeholder="e.g. Al Malqa" /></F>
             <F label="Year built / completion"><input className="field" type="number" value={p.year} onChange={(e) => set("year", Number(e.target.value))} /></F>
             <F label="Developer"><input className="field" value={x.developer} onChange={(e) => setE("developer", e.target.value)} /></F>

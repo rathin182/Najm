@@ -16,7 +16,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
     try {
       listing = await prisma.listing.findFirst({
         where: { slug, status: "LIVE" },
-        include: { media: { orderBy: { position: "asc" } }, agent: true },
+        include: { media: { orderBy: { position: "asc" } }, agent: true, project: { select: { name: true } } },
       });
     } catch (error) {
       // Older deployed databases may not have the Agent.role migration yet.

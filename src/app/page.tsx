@@ -95,7 +95,7 @@ function Hero() {
   };
 
   return (
-    <section className="relative isolate flex min-h-[70svh] items-center justify-center overflow-hidden px-4 pb-16 pt-28">
+    <section className="relative isolate flex min-h-[70svh] items-center justify-center overflow-hidden px-4 pb-16 pt-28 rounded-xl mx-1.5 mt-1.5">
       {/* Background image + dark overlay */}
       <img
         src={hero}
@@ -210,6 +210,7 @@ type HomeArticle = {
 
 type DestinationSummary = { id: string; name: string; image: string | null; description: string; views: number; propertyCount: number };
 type FeaturedCity = { id: string; name: string; image: string | null };
+type FeaturedProject = { id: string; name: string; description: string; city: string; image: string | null };
 
 function Home() {
   useReveal();
@@ -217,12 +218,12 @@ function Home() {
   const [articlesLoaded, setArticlesLoaded] = useState(false);
   const [faq, setFaq] = useState<number | null>(0);
   const [featured, setFeatured] = useState<Property[]>([]);
+  const [featuredProjects, setFeaturedProjects] = useState<FeaturedProject[]>([]);
   const [featuredCities, setFeaturedCities] = useState<FeaturedCity[]>([]);
   const [topDestinations, setTopDestinations] = useState<DestinationSummary[]>([]);
   const [vault, setVault] = useState<AdminProperty[]>([]);
 
-  const featuredProperties = featured.filter((property) => property.featuredPlacement !== "PROJECTS");
-  const featuredProjects = featured.filter((property) => property.featuredPlacement === "PROJECTS");
+  const featuredProperties = featured.slice(0, 3);
 
   useEffect(() => {
     let cancelled = false;
@@ -255,6 +256,20 @@ function Home() {
 
   useEffect(() => {
     let cancelled = false;
+    fetch("/api/projects/featured", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load featured projects.");
+        return response.json() as Promise<FeaturedProject[]>;
+      })
+      .then((projects) => {
+        if (!cancelled && Array.isArray(projects)) setFeaturedProjects(projects.slice(0, 3));
+      })
+      .catch((error) => console.error("Homepage featured projects could not be loaded", error));
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
     fetch("/api/locations/featured", { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load featured cities.");
@@ -268,7 +283,7 @@ function Home() {
   useEffect(() => {
     let cancelled = false;
 
-    fetch("/api/destinations?limit=5")
+    fetch("/api/destinations?limit=6")
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load destinations.");
         return response.json() as Promise<DestinationSummary[]>;
@@ -328,7 +343,7 @@ function Home() {
               View all properties <ArrowUpRight className="h-5 w-5" />
             </Link>
           </div>
-          <div className="mt-16 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-16 grid gap-x-7 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {featured.map((p) => <PropertyCard key={p.id} p={p} />)}
           </div>
         </div>
@@ -344,7 +359,7 @@ function Home() {
             </Link> */}
           </div>
           <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {featuredCities.map((city) => (
+            {featuredCities.map((city, index) => (
               <Link key={city.id} href={`/properties?city=${encodeURIComponent(city.name)}`} className="group relative block aspect-[5/6] overflow-hidden rounded-[1.75rem] bg-secondary" data-reveal>
                 {city.image ? (
                   <img src={city.image} alt={city.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]" />
@@ -352,27 +367,15 @@ function Home() {
                   <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary/20 via-cream to-secondary"><MapPin className="h-10 w-10 text-primary" /></div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                <span aria-hidden="true" className="pointer-events-none absolute right-5 top-0 text-8xl font-bold leading-none text-white/20 sm:text-9xl">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
                 <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-3 text-white">
                   <h3 className="text-2xl font-medium tracking-tight">{city.name}</h3>
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"><ArrowUpRight className="h-5 w-5" /></span>
                 </div>
               </Link>
             ))}
-          </div>
-        </div>
-      </section>}
-
-      {/* Featured projects */}
-      {featuredProjects.length > 0 && <section id="featured-projects" className="scroll-mt-24 px-6 py-20">
-        <div className="mx-auto max-w-[1400px]">
-          <div className="flex flex-wrap items-end justify-between gap-8">
-            <SectionTitle word="Featured" rest=" projects" eyebrow="Discover our featured developments" />
-            <Link href="/properties" className="flex items-center gap-2 text-lg hover:text-primary" data-reveal>
-              View all projects <ArrowUpRight className="h-5 w-5" />
-            </Link>
-          </div>
-          <div className="mt-16 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
-            {featuredProjects.map((p) => <PropertyCard key={`project-${p.id}`} p={p} locationBadge cityOnly showPaymentSummary />)}
           </div>
         </div>
       </section>}
@@ -386,11 +389,65 @@ function Home() {
               View all properties <ArrowUpRight className="h-5 w-5" />
             </Link>
           </div>
-          <div className="mt-16 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-16 grid gap-x-7 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {featuredProperties.map((p) => <PropertyCard key={`property-${p.id}`} p={p} locationBadge showPaymentSummary />)}
           </div>
         </div>
       </section>}
+
+      {/* Featured projects */}
+      {featuredProjects.length > 0 && <section id="featured-projects" className="scroll-mt-24 px-6 py-20">
+        <div className="mx-auto max-w-[1400px]">
+          <div className="flex flex-wrap items-end justify-between gap-8">
+            <SectionTitle word="Featured" rest=" projects" eyebrow="Discover our featured developments" />
+            <Link href="/projects" className="flex items-center gap-2 text-lg hover:text-primary" data-reveal>
+              All projects <ArrowUpRight className="h-5 w-5" />
+            </Link>
+          </div>
+          <div className="mt-16 grid gap-x-7 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredProjects.map((project) => (
+              <Link
+                key={project.id}
+                href={`/projects/${project.id}`}
+                className="group relative block aspect-[5/3] overflow-hidden rounded-[1.75rem] bg-cream shadow-sm"
+              >
+                {project.image ? (
+                  <img
+                    src={project.image}
+                    alt={project.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary/20 via-cream to-secondary">
+                    <MapPin className="h-10 w-10 text-primary" />
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-3 text-white">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/80">
+                      {project.city || "Featured project"}
+                    </p>
+                    <h3 className="mt-1 line-clamp-1 text-2xl font-medium tracking-tight">
+                      {project.name}
+                    </h3>
+                    {project.description && (
+                      <p className="mt-1 line-clamp-2 text-sm text-white/85">
+                        {project.description}
+                      </p>
+                    )}
+                  </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition-transform group-hover:-translate-y-1 group-hover:translate-x-1">
+                    <ArrowUpRight className="h-5 w-5" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>}
+
 
       {/* Investment Vault */}
       {/* {vault.length > 0 && (
@@ -448,7 +505,7 @@ function Home() {
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"><ArrowUpRight className="h-5 w-5" /></span>
                   </div>
                 </div>
-                {destination.description && <p className="mt-4 line-clamp-2 px-1 text-sm text-muted-foreground">{destination.description}</p>}
+                {/* {destination.description && <p className="mt-4 line-clamp-2 px-1 text-sm text-muted-foreground">{destination.description}</p>} */}
               </Link>
             ))}
           </div>

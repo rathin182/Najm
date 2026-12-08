@@ -75,6 +75,10 @@ export type AdminProperty = Property & {
   destinationId?: string;
   agentId?: string;
   projectId?: string;
+  countryId?: string;
+  cityId?: string;
+  locationId?: string;
+  currencyCode?: string;
   details?: PropertyExtra;
 };
 

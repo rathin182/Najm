@@ -12,12 +12,20 @@ export async function GET() {
   // return NextResponse.json(groupHomeSearchOptions(rows), {
   //   headers: { "Cache-Control": "no-store" },
   // });
-  const [rows, locations, inventory] = await Promise.all([
+  const [rows, locations, countries, cities, inventory] = await Promise.all([
     prisma.homeSearchOption.findMany({
       where: { enabled: true },
       orderBy: [{ group: "asc" }, { position: "asc" }],
     }),
     prisma.location.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
+    prisma.country.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, currencyCode: true },
+    }),
+    prisma.city.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, countryId: true },
+    }),
     prisma.listing.findMany({
       where: { status: "LIVE" },
       select: { state: true, city: true, propertyType: true, category: true },
@@ -34,15 +42,10 @@ export async function GET() {
     sortOrder,
   }));
   const citiesByCountry: Record<string, { value: string; label: string }[]> = {};
-  for (const listing of inventory) {
-    const country = listing.state.trim() || "Saudi Arabia";
-    const cities = (citiesByCountry[country] ??= []);
-    if (
-      listing.city.trim() &&
-      !cities.some((city) => city.value.toLowerCase() === listing.city.trim().toLowerCase())
-    ) {
-      cities.push({ value: listing.city.trim(), label: listing.city.trim() });
-    }
+  for (const country of countries) {
+    citiesByCountry[country.name] = cities
+      .filter((city) => city.countryId === country.id)
+      .map((city) => ({ value: city.name, label: city.name }));
   }
   const propertyTypes = [
     ...new Set(
@@ -53,31 +56,12 @@ export async function GET() {
   ]
     .sort((a, b) => a.localeCompare(b))
     .map((value) => ({ value, label: value }));
-  const currencies: Record<string, string> = {
-    "saudi arabia": "SAR",
-    "united arab emirates": "AED",
-    qatar: "QAR",
-    kuwait: "KWD",
-    bahrain: "BHD",
-    oman: "OMR",
-    "united states": "USD",
-    "united kingdom": "GBP",
-    india: "INR",
-    canada: "CAD",
-    australia: "AUD",
-    singapore: "SGD",
-  };
   options.quickFilters = {
-    countries: Object.keys(citiesByCountry)
-      .sort((a, b) => a.localeCompare(b))
-      .map((value) => ({ value, label: value })),
+    countries: countries.map(({ name }) => ({ value: name, label: name })),
     citiesByCountry,
     propertyTypes,
     budgetCurrencyByCountry: Object.fromEntries(
-      Object.keys(citiesByCountry).map((country) => [
-        country,
-        currencies[country.toLowerCase()] ?? "",
-      ]),
+      countries.map((country) => [country.name, country.currencyCode]),
     ),
   };
   return NextResponse.json(options, {

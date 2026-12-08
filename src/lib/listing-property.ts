@@ -3,7 +3,12 @@ import type { Property } from "@/data/properties";
 import type { AdminProperty, PropertyExtra } from "@/lib/admin-store";
 import { normalizeAmenity } from "@/lib/property-amenities";
 
-type ListingWithMedia = Listing & { media: ListingMedia[]; agent?: Agent | null; project?: { name: string } | null };
+type ListingWithMedia = Listing & {
+  media: ListingMedia[];
+  agent?: Agent | null;
+  project?: { name: string } | null;
+  location?: { id: string; countryId: string | null; cityId: string | null } | null;
+};
 
 export function listingToProperty(listing: ListingWithMedia): AdminProperty {
   const details = (
@@ -17,6 +22,10 @@ export function listingToProperty(listing: ListingWithMedia): AdminProperty {
     id: listing.slug,
     title: listing.title,
     city: listing.city,
+    currencyCode: listing.currencyCode || "SAR",
+    ...(listing.locationId ? { locationId: listing.locationId } : {}),
+    ...(listing.location?.countryId ? { countryId: listing.location.countryId } : {}),
+    ...(listing.location?.cityId ? { cityId: listing.location.cityId } : {}),
     ...(listing.destinationId ? { destinationId: listing.destinationId } : {}),
     ...(listing.agentId ? { agentId: listing.agentId } : {}),
     ...(listing.projectId ? { projectId: listing.projectId } : {}),

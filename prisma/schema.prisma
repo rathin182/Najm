@@ -155,7 +155,8 @@ model Listing {
   listingType       ListingType
   category          PropertyCategory
   propertyType      String? // "apartment", "villa", "shop", "plot"... free text so we can add types without a migration
-  price             BigInt // whole rupees
+  price             BigInt // whole units of currencyCode
+  currencyCode      String            @default("SAR") @db.VarChar(3)
   priceNegotiable   Boolean           @default(false)
   featured          Boolean           @default(false)
   featuredPlacement FeaturedPlacement @default(PROPERTIES)
@@ -168,6 +169,7 @@ model Listing {
   addressLine       String?
   locality          String?
   city              String
+  locationId        String?
   destinationId     String?
   projectId         String?
   agentId           String?
@@ -206,6 +208,7 @@ model Listing {
 
   owner       User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   destination Destination?   @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  location    Location?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
   project     Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
   agent       Agent?         @relation(fields: [agentId], references: [id], onDelete: SetNull)
   media       ListingMedia[]
@@ -217,6 +220,7 @@ model Listing {
   @@index([status, listingType, category])
   @@index([ownerId])
   @@index([destinationId, status])
+  @@index([locationId])
   @@index([projectId])
   @@index([agentId])
 }
@@ -531,25 +535,71 @@ model HomeSearchOption {
 }
 
 model Location {
-  id        String   @id @default(cuid())
-  name      String   @unique @db.VarChar(120)
-  featured  Boolean  @default(false)
+  id        String    @id @default(cuid())
+  name      String    @unique @db.VarChar(120)
+  countryId String?
+  cityId    String?
+  featured  Boolean   @default(false)
   image     String?
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  country   Country?  @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  city      City?     @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  listings  Listing[]
 
+  @@index([countryId, cityId])
   @@index([sortOrder, name])
+}
+
+model Country {
+  id           String        @id @default(cuid())
+  name         String        @unique @db.VarChar(120)
+  countryCode  String        @unique @db.VarChar(3)
+  currencyCode String        @db.VarChar(3)
+  image        String?
+  featured     Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  cities       City[]
+  locations    Location[]
+  destinations Destination[]
+
+  @@index([featured, name])
+}
+
+model City {
+  id           String        @id @default(cuid())
+  name         String        @db.VarChar(120)
+  countryId    String
+  image        String?
+  featured     Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  country      Country       @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  locations    Location[]
+  destinations Destination[]
+
+  @@unique([countryId, name])
+  @@index([countryId, featured, name])
 }
 
 model Destination {
   id          String    @id @default(cuid())
-  name        String    @unique @db.VarChar(120)
+  name        String    @db.VarChar(120)
+  countryId   String?
+  cityId      String?
   image       String
   description String    @db.VarChar(500)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  country     Country?  @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  city        City?     @relation(fields: [cityId], references: [id], onDelete: Restrict)
   listings    Listing[]
+
+  @@unique([cityId, name])
+  @@index([countryId, cityId])
+  @@index([name])
 }
 
 enum ArticleCategory {

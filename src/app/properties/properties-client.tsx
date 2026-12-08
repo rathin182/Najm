@@ -10,7 +10,6 @@ import { PropertyCard } from "@/components/site/PropertyCard";
 import { useReveal } from "@/components/site/motion";
 import {
   AreaRangeFilter,
-  MultiSelectDropdown,
   OptionSelectDropdown,
   OptionSegment,
   PropertyTypeFilter,
@@ -61,7 +60,6 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
       "dir",
     ].map((key) => [key, searchParams.get(key) || undefined]),
   );
-  const selectedCities = searchParams.getAll("city");
   const queryKey = searchParams.toString();
   // const [items, setItems] = useState<Property[]>([]);
   const [items, setItems] = useState<Property[]>(initial?.data.items ?? []);
@@ -271,10 +269,6 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
       : sortDir === "asc"
         ? "Ascending"
         : "Descending";
-  const cityOptions = useMemo(
-    () => homeOptions?.locations.map((option) => option.value) ?? [],
-    [homeOptions],
-  );
   const typesByCategory = useMemo(
     () =>
       homeOptions
@@ -300,6 +294,18 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
     quickDraft.country === "all" ? [] : (quickFilters?.citiesByCountry[quickDraft.country] ?? []);
   const quickTypes = quickFilters?.propertyTypes ?? [];
   const quickBudgetCurrency = quickFilters?.budgetCurrencyByCountry[quickDraft.country] ?? "";
+  const locationCities = search.country
+    ? (quickFilters?.citiesByCountry[search.country] ?? [])
+    : [];
+  const sidebarBudgetOptions = search.country
+    ? budgetOptions.map((option) => ({
+        ...option,
+        label: option.label.replace(
+          /\bSAR\b/gi,
+          quickFilters?.budgetCurrencyByCountry[search.country!] ?? "SAR",
+        ),
+      }))
+    : budgetOptions;
   const quickBudgetOptions = quickBudgetCurrency
     ? budgetOptions.map((option) => ({
         ...option,
@@ -470,16 +476,49 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                   </button>
                 </div>
               </div>
-              {/* <Panel title="Location"><div className="flex flex-col">{cityOptions.map((city) => <button key={city} onClick={() => set("city", city)} className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors ${search.city === city ? "bg-primary text-primary-foreground" : "hover:bg-cream"}`}>{city}<span className={search.city === city ? "opacity-80" : "text-muted-foreground"} /></button>)}</div></Panel> */}
               <Panel title="Location">
-                <div className="px-1 pb-1">
-                  <MultiSelectDropdown
-                    options={cityOptions}
-                    selected={selectedCities}
-                    onChange={(next) => update({ city: next })}
-                    placeholder="All locations"
-                    noun="locations"
-                  />
+                <div className="space-y-2 px-1 pb-1">
+                  <label className="block text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                    Country
+                    <select
+                      aria-label="Filter by country"
+                      value={search.country ?? ""}
+                      onChange={(event) =>
+                        update({
+                          country: event.target.value || undefined,
+                          city: undefined,
+                          budget: undefined,
+                        })
+                      }
+                      className="field mt-1 w-full bg-cream text-sm font-normal normal-case tracking-normal"
+                    >
+                      <option value="">All countries</option>
+                      {countries.map((country) => (
+                        <option key={country.value} value={country.value}>
+                          {country.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                    City
+                    <select
+                      aria-label="Filter by city"
+                      value={search.city ?? ""}
+                      disabled={!search.country}
+                      onChange={(event) => set("city", event.target.value || undefined)}
+                      className="field mt-1 w-full bg-cream text-sm font-normal normal-case tracking-normal disabled:opacity-60"
+                    >
+                      <option value="">
+                        {search.country ? "All cities" : "Choose a country first"}
+                      </option>
+                      {locationCities.map((city) => (
+                        <option key={city.value} value={city.value}>
+                          {city.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
               </Panel>
               {/* <Panel title="Property type"><div className="grid grid-cols-2 gap-2">{typeOptions.map((type) => <Chip key={type} active={search.type?.toLowerCase() === type.toLowerCase()} onClick={() => set("type", type)}>{type}</Chip>)}</div></Panel> */}
@@ -502,7 +541,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                     className="field w-full bg-cream"
                   >
                     <option value="">All budgets</option>
-                    {budgetOptions.map((budget) => (
+                    {sidebarBudgetOptions.map((budget) => (
                       <option key={budget.value} value={budget.value}>
                         {budget.label}
                       </option>

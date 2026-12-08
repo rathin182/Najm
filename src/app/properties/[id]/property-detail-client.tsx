@@ -15,7 +15,7 @@ import {
   Phone,
   X,
 } from "lucide-react";
-import { formatSAR, propertyDetails } from "@/data/properties";
+import { formatCurrency, propertyDetails } from "@/data/properties";
 import { buildBrochureHtml } from "@/lib/brochure-template";
 import { EnquiryForm } from "@/components/site/EnquiryForm";
 import { PropertyCard } from "@/components/site/PropertyCard";
@@ -251,9 +251,11 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
           <aside className="grid gap-3 rounded-2xl border border-border p-5 sm:p-6">
             <p className="text-sm text-muted-foreground">Asking price</p>
             <p className="mt-1 text-2xl font-semibold tracking-tight text-primary">
-              {formatSAR(p.price)}
+              {formatCurrency(p.price, p.currencyCode)}
             </p>
-            <p className="text-xs text-muted-foreground">{moneyUSD(p.price)}</p>
+            {(!p.currencyCode || p.currencyCode === "SAR") && (
+              <p className="text-xs text-muted-foreground">{moneyUSD(p.price)}</p>
+            )}
             <div className="mt-4 rounded-lg bg-cream p-3 text-sm">
               {paymentRows.length ? (
                 <>

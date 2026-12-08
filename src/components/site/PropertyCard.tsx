@@ -8,7 +8,7 @@ import {
   MessageCircle,
   Phone,
 } from "lucide-react";
-import { formatSAR, type Property } from "@/data/properties";
+import { formatCurrency, type Property } from "@/data/properties";
 import { PropertyCardLink } from "@/components/site/PropertyCardLink";
 
 const moneyUSD = (sar: number) =>
@@ -83,11 +83,13 @@ export function PropertyCard({
         <PropertyCardLink href={href} className="block">
           <div className="flex items-baseline justify-between gap-2">
             <p className="truncate text-xl font-semibold leading-tight tracking-tight text-primary sm:text-3xl">
-              {formatSAR(p.price)}
+              {formatCurrency(p.price, p.currencyCode)}
             </p>
             <span className="shrink-0 text-sm text-muted-foreground">{p.type}</span>
           </div>
-          <p className="text-sm leading-tight text-muted-foreground">{moneyUSD(p.price)}</p>
+          {(!p.currencyCode || p.currencyCode === "SAR") && (
+            <p className="text-sm leading-tight text-muted-foreground">{moneyUSD(p.price)}</p>
+          )}
           <h3 className="mt-4 line-clamp-1 text-md font-medium leading-tight sm:text-xl">
             {p.title}
           </h3>
@@ -103,14 +105,19 @@ export function PropertyCard({
                 {p.beds} Beds
               </span>
             )}
-            {p.beds > 0 && (p.area > 0 || p.baths > 0 || (typeof parking === "number" && parking > 0)) && <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />}
+            {p.beds > 0 &&
+              (p.area > 0 || p.baths > 0 || (typeof parking === "number" && parking > 0)) && (
+                <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
+              )}
             {p.area > 0 && (
               <span className="flex items-center gap-1 whitespace-nowrap">
                 <Maximize className="h-3.5 w-3.5 text-primary" />
                 {p.area} m²
               </span>
             )}
-            {p.area > 0 && (p.baths > 0 || (typeof parking === "number" && parking > 0)) && <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />}
+            {p.area > 0 && (p.baths > 0 || (typeof parking === "number" && parking > 0)) && (
+              <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
+            )}
             {p.baths > 0 && (
               <span className="flex items-center gap-1 whitespace-nowrap">
                 <Bath className="h-3.5 w-3.5 text-primary" />

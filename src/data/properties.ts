@@ -15,6 +15,7 @@ export type Property = {
   district: string;
   type: "Villa" | "Apartment" | "Penthouse" | "Townhouse" | "Commercial";
   price: number;
+  currencyCode?: string;
   area: number;
   beds: number;
   baths: number;
@@ -60,7 +61,21 @@ export const BUDGETS = [
   { label: "10M+ SAR", value: "10000000-999999999" },
 ] as const;
 
-export const formatSAR = (n: number) => "SAR " + new Intl.NumberFormat("en-US").format(n);
+export const formatCurrency = (n: number, currencyCode = "SAR") => {
+  const code = /^[A-Z]{3}$/.test(currencyCode) ? currencyCode : "SAR";
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: code,
+      currencyDisplay: "code",
+      maximumFractionDigits: 0,
+    }).format(n);
+  } catch {
+    return `${code} ${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n)}`;
+  }
+};
+
+export const formatSAR = (n: number) => formatCurrency(n, "SAR");
 
 const amen = [
   "Private pool",

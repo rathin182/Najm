@@ -88,10 +88,46 @@ export async function queryListingsPage(searchParams: URLSearchParams, isAdmin: 
   // if (city && city !== "all") where.city = { equals: city, mode: "insensitive" };
   if (cityFilters.length)
     extraConditions.push({
-      OR: cityFilters.map((name) => ({ city: { equals: name, mode: "insensitive" as const } })),
+      OR: cityFilters.flatMap((name) => [
+        {
+          location: {
+            is: {
+              city: { is: { name: { equals: name, mode: "insensitive" as const } } },
+            },
+          },
+        },
+        { city: { equals: name, mode: "insensitive" as const } },
+      ]),
     });
-  if (country && country.toLowerCase() !== "all")
-    where.state = { equals: country, mode: "insensitive" };
+  if (country && country.toLowerCase() !== "all") {
+    const configuredCountry = await prisma.country.findFirst({
+      where: { name: { equals: country, mode: "insensitive" } },
+      select: { currencyCode: true },
+    });
+    extraConditions.push({
+      OR: [
+        {
+          location: {
+            is: {
+              country: { is: { name: { equals: country, mode: "insensitive" } } },
+            },
+          },
+        },
+        {
+          locationId: null,
+          state: { equals: country, mode: "insensitive" },
+        },
+        ...(configuredCountry && cityFilters.length
+          ? [
+              {
+                currencyCode: configuredCountry.currencyCode,
+                city: { in: cityFilters, mode: "insensitive" as const },
+              },
+            ]
+          : []),
+      ],
+    });
+  }
   if (type && type !== "all") {
     const category = ["residential", "commercial", "land"].includes(type.toLowerCase())
       ? (type.toUpperCase() as "RESIDENTIAL" | "COMMERCIAL" | "LAND")

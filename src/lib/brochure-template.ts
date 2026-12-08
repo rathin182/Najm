@@ -1,10 +1,14 @@
-import { formatSAR, propertyDetails, type Property } from "@/data/properties";
+import { formatCurrency, propertyDetails, type Property } from "@/data/properties";
 import { normalizeAmenity } from "@/lib/property-amenities";
 
 type Details = ReturnType<typeof propertyDetails>;
 
 const esc = (v: string | number) =>
-  String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  String(v)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 const abs = (src: string, origin: string) => (/^(https?:|data:)/.test(src) ? src : origin + src);
 
@@ -29,7 +33,8 @@ export function buildBrochureHtml(p: Property, d: Details, origin: string): stri
     ["Developer", d.developer],
     ["Title deed", d.deed],
   ];
-  const pairs = (rows: string[][]) => rows.map(([a, b]) => `<tr><td>${esc(a ?? "")}</td><td>${esc(b ?? "")}</td></tr>`).join("");
+  const pairs = (rows: string[][]) =>
+    rows.map(([a, b]) => `<tr><td>${esc(a ?? "")}</td><td>${esc(b ?? "")}</td></tr>`).join("");
 
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -90,7 +95,7 @@ export function buildBrochureHtml(p: Property, d: Details, origin: string): stri
     <div class="brand">Najm Estate</div>
     <h1>${esc(p.title)}</h1>
     <div class="loc">${esc(p.district)}, ${esc(p.city)}</div>
-    <div class="price">${esc(formatSAR(p.price))}<small>${esc(formatSAR(d.pricePerM2))} per m²</small></div>
+    <div class="price">${esc(formatCurrency(p.price, p.currencyCode))}<small>${esc(formatCurrency(d.pricePerM2, p.currencyCode))} per m²</small></div>
   </div>
 </section>
 
@@ -115,9 +120,9 @@ export function buildBrochureHtml(p: Property, d: Details, origin: string): stri
     <div class="sec"><h2>Payment plan</h2><table>${pairs(d.plan)}</table></div>
     <div class="sec"><h2>Costs</h2>
       <table>
-        <tr><td>Estimated real-estate transaction tax (5%)</td><td>${esc(formatSAR(d.tax))}</td></tr>
-        <tr><td>Estimated brokerage fee (2.5%)</td><td>${esc(formatSAR(d.fee))}</td></tr>
-        <tr><td>Indicative monthly mortgage (80% LTV, 25 yrs)</td><td>${esc(formatSAR(d.mortgage))}</td></tr>
+        <tr><td>Estimated real-estate transaction tax (5%)</td><td>${esc(formatCurrency(d.tax, p.currencyCode))}</td></tr>
+        <tr><td>Estimated brokerage fee (2.5%)</td><td>${esc(formatCurrency(d.fee, p.currencyCode))}</td></tr>
+        <tr><td>Indicative monthly mortgage (80% LTV, 25 yrs)</td><td>${esc(formatCurrency(d.mortgage, p.currencyCode))}</td></tr>
       </table>
     </div>
     ${p.investment ? `<div class="yield"><b>${esc(p.investment.yield)}%</b><span>Projected yield · ${esc(p.investment.label)}</span></div>` : ""}

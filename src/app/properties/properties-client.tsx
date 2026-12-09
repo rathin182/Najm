@@ -324,7 +324,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
 
   return (
     <main className="px-4 pb-20 pt-28 md:px-6">
-      <div className="mx-auto max-w-[1440px]">
+      <div className="mx-auto w-full px-12">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <h1 className="display-xl">

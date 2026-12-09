@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { guard } from "@/lib/admin-guard";
+import { uniqueSlug } from "@/lib/slug";
 
 export const dynamic = "force-dynamic";
 
@@ -62,17 +63,19 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+    const current = id ? await prisma.destination.findUnique({ where: { id }, select: { slug: true } }) : null;
+    const slug = await uniqueSlug(name, async (candidate) => !!(await prisma.destination.findUnique({ where: { slug: candidate }, select: { id: true } })), current?.slug, "destination");
     const destination = id
       ? await prisma.destination.update({
           where: { id },
-          data: { name, countryId, cityId, image, description },
+          data: { name, slug, countryId, cityId, image, description },
           include: {
             country: { select: { id: true, name: true, countryCode: true } },
             city: { select: { id: true, name: true, countryId: true } },
           },
         })
       : await prisma.destination.create({
-          data: { name, countryId, cityId, image, description },
+          data: { name, slug, countryId, cityId, image, description },
           include: {
             country: { select: { id: true, name: true, countryCode: true } },
             city: { select: { id: true, name: true, countryId: true } },

@@ -1,16 +1,18 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { ProjectPropertyGrid } from "@/components/site/ProjectPropertyGrid";
 import { prisma } from "@/lib/prisma";
 import { listingToProperty } from "@/lib/listing-property";
+import { safeReturnTo } from "@/lib/navigation-return";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function ProjectDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string | string[] }> }) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const returnTo = safeReturnTo(query.from, "/projects");
   const project = await prisma.project.findFirst({
-    where: { id, published: true },
+    where: { OR: [{ slug: id }, { id }], published: true },
     include: {
       listings: {
         where: { status: "LIVE" },
@@ -25,16 +27,17 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   });
 
   if (!project) notFound();
+  if (project.slug !== id) redirect(`/projects/${project.slug}?from=${encodeURIComponent(returnTo)}`);
   const properties = project.listings.map(listingToProperty);
 
   return (
-    <main className="px-6 py-12 md:py-16">
+    <main className="px-6 py-12 md:py-30">
       <div className="mx-auto max-w-[1400px]">
         <Link
-          href="/projects"
+          href={returnTo}
           className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"
         >
-          <ArrowLeft className="h-4 w-4" /> All projects
+          <ArrowLeft className="h-4 w-4" /> Back
         </Link>
         <header className="mb-8">
           <h1 className="text-4xl font-medium tracking-tight text-primary md:text-6xl">
@@ -52,7 +55,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </p>
         </header>
         <section className="relative overflow-hidden rounded-[1.75rem] bg-cream">
-          <div className="relative h-[clamp(280px,38vw,520px)]">
+          <div className="relative h-[clamp(220px,25vw,400px)]">
             {project.image ? (
               <img src={project.image} alt={project.name} className="h-full w-full object-cover" />
             ) : (

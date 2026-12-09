@@ -12,7 +12,7 @@ export async function GET(
   try {
     const article = await prisma.article.findFirst({
       where: {
-        id,
+        OR: [{ slug: id }, { id }],
         status: "PUBLISHED",
       },
     });

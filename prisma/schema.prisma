@@ -227,9 +227,13 @@ model Listing {
 
 model Project {
   id          String   @id @default(cuid())
+  slug        String?   @unique
   name        String   @db.VarChar(160)
   description String   @default("") @db.Text
   city        String   @default("") @db.VarChar(120)
+  countryId   String?
+  cityId      String?
+  locationId  String?
   image       String?
   published   Boolean  @default(false)
   featured    Boolean  @default(false)
@@ -237,6 +241,9 @@ model Project {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  country  Country?  @relation(fields: [countryId], references: [id], onDelete: SetNull)
+  cityInfo City?     @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  location Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
   listings Listing[]
 
   @@index([published, featured, sortOrder])
@@ -547,6 +554,7 @@ model Location {
   country   Country?  @relation(fields: [countryId], references: [id], onDelete: Restrict)
   city      City?     @relation(fields: [cityId], references: [id], onDelete: Restrict)
   listings  Listing[]
+  projects  Project[]
 
   @@index([countryId, cityId])
   @@index([sortOrder, name])
@@ -564,6 +572,7 @@ model Country {
   cities       City[]
   locations    Location[]
   destinations Destination[]
+  projects     Project[]
 
   @@index([featured, name])
 }
@@ -579,6 +588,7 @@ model City {
   country      Country       @relation(fields: [countryId], references: [id], onDelete: Cascade)
   locations    Location[]
   destinations Destination[]
+  projects     Project[]
 
   @@unique([countryId, name])
   @@index([countryId, featured, name])
@@ -586,6 +596,7 @@ model City {
 
 model Destination {
   id          String    @id @default(cuid())
+  slug        String?    @unique
   name        String    @db.VarChar(120)
   countryId   String?
   cityId      String?
@@ -621,6 +632,7 @@ enum ArticleStatus {
 
 model Article {
   id      String  @id @default(cuid())
+  slug    String?  @unique
   title   String
   excerpt String? @db.VarChar(300)
 

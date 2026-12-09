@@ -7,7 +7,7 @@ export async function GET() {
     where: { published: true, featured: true },
     orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
     take: 3,
-    select: { id: true, name: true, description: true, city: true, image: true },
+    select: { id: true, slug: true, name: true, description: true, city: true, image: true },
   });
 
   return Response.json(projects, {

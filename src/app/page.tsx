@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { DetailLink } from "@/components/site/DetailLink";
+import { LoadingLink } from "@/components/site/LoadingLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, MapPin, Plus, Minus, Search, Wallet } from "lucide-react";
@@ -124,10 +126,11 @@ function Hero() {
 
         {/* Search bar */}
         <form onSubmit={handleSubmit} className="mt-10 w-full">
-          <div className="grid gap-1 rounded-3xl border border-border/50 bg-cream p-2 shadow-xl lg:grid-cols-[1fr_1fr_1.2fr_1fr_auto] lg:items-center lg:gap-0 lg:rounded-full lg:border-white/25 lg:bg-ink/55 lg:px-2.5 lg:py-2 lg:text-left lg:backdrop-blur-xl">
+          <div className="grid gap-1 rounded-md border border-border/50 bg-cream p-2 shadow-xl lg:grid-cols-[1fr_1fr_1.2fr_1fr_auto] lg:items-center lg:gap-0 lg:rounded-xl lg:border-white/25 lg:bg-ink/55 lg:px-2.5 lg:py-2 lg:text-left lg:backdrop-blur-xl">
             <HeroDropdown
               icon={MapPin}
               label="Country"
+              separator={false}
               options={cleanOptions(homeSearchOptions.quickFilters?.countries)}
               anyLabel="Any country"
               values={country ? [country] : []}
@@ -223,6 +226,7 @@ const FAQ = [
 
 type HomeArticle = {
   id: string;
+  slug: string;
   title: string;
   categoryLabel: string;
   coverImage: string | null;
@@ -231,6 +235,7 @@ type HomeArticle = {
 
 type DestinationSummary = {
   id: string;
+  slug: string;
   name: string;
   image: string | null;
   description: string;
@@ -240,6 +245,7 @@ type DestinationSummary = {
 type FeaturedCity = { id: string; name: string; image: string | null };
 type FeaturedProject = {
   id: string;
+  slug: string;
   name: string;
   description: string;
   city: string;
@@ -415,7 +421,7 @@ function Home() {
             </div>
             <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {featuredCities.map((city, index) => (
-                <Link
+                <LoadingLink
                   key={city.id}
                   href={`/properties?city=${encodeURIComponent(city.name)}`}
                   className="group relative block aspect-[5/6] overflow-hidden rounded-[1.75rem] bg-secondary"
@@ -446,7 +452,7 @@ function Home() {
                       <ArrowUpRight className="h-5 w-5" />
                     </span>
                   </div>
-                </Link>
+                </LoadingLink>
               ))}
             </div>
           </div>
@@ -463,13 +469,13 @@ function Home() {
                 rest=" properties"
                 eyebrow="Hand-picked homes and land"
               />
-              <Link
+              <LoadingLink
                 href="/properties"
                 className="flex items-center gap-2 text-lg hover:text-primary"
                 data-reveal
               >
                 View all properties <ArrowUpRight className="h-5 w-5" />
-              </Link>
+              </LoadingLink>
             </div>
             <div className="mt-16 grid gap-x-7 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
               {featuredProperties.map((p) => (
@@ -490,19 +496,19 @@ function Home() {
                 rest=" projects"
                 eyebrow="Discover our featured developments"
               />
-              <Link
+              <LoadingLink
                 href="/projects"
                 className="flex items-center gap-2 text-lg hover:text-primary"
                 data-reveal
               >
                 All projects <ArrowUpRight className="h-5 w-5" />
-              </Link>
+              </LoadingLink>
             </div>
             <div className="mt-16 grid gap-x-7 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
               {featuredProjects.map((project) => (
-                <Link
+                <DetailLink
                   key={project.id}
-                  href={`/projects/${project.id}`}
+                  href={`/projects/${project.slug}`}
                   className="group relative block aspect-[5/3] overflow-hidden rounded-[1.75rem] bg-cream shadow-sm"
                 >
                   {project.image ? (
@@ -526,17 +532,17 @@ function Home() {
                       <h3 className="mt-1 line-clamp-1 text-2xl font-medium tracking-tight">
                         {project.name}
                       </h3>
-                      {project.description && (
+                      {/* {project.description && (
                         <p className="mt-1 line-clamp-2 text-sm text-white/85">
                           {project.description}
                         </p>
-                      )}
+                      )} */}
                     </div>
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition-transform group-hover:-translate-y-1 group-hover:translate-x-1">
                       <ArrowUpRight className="h-5 w-5" />
                     </span>
                   </div>
-                </Link>
+                </DetailLink>
               ))}
             </div>
           </div>
@@ -588,19 +594,19 @@ function Home() {
                 rest=" destinations"
                 eyebrow="Ranked by views across their properties"
               />
-              <Link
+              <LoadingLink
                 href="/destinations"
                 className="flex items-center gap-2 text-lg hover:text-primary"
                 data-reveal
               >
                 View all destinations <ArrowUpRight className="h-5 w-5" />
-              </Link>
+              </LoadingLink>
             </div>
             <div className="mt-12 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
               {topDestinations.map((destination) => (
-                <Link
+                <DetailLink
                   key={destination.id}
-                  href={`/destinations/${destination.id}`}
+                  href={`/destinations/${destination.slug}`}
                   className="group block"
                   data-reveal
                 >
@@ -627,7 +633,7 @@ function Home() {
                     </div>
                   </div>
                   {/* {destination.description && <p className="mt-4 line-clamp-2 px-1 text-sm text-muted-foreground">{destination.description}</p>} */}
-                </Link>
+                </DetailLink>
               ))}
             </div>
           </div>
@@ -684,7 +690,7 @@ function Home() {
           ) : (
             <div className="mt-16 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
               {articles.map((a) => (
-                <Link key={a.id} href={`/knowledge/${a.id}`} className="group block" data-reveal>
+                <DetailLink key={a.id} href={`/knowledge/${a.slug}`} className="group block" data-reveal>
                   <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem] bg-cream">
                     <img
                       src={a.coverImage || "/images/p1.jpg"}
@@ -700,7 +706,7 @@ function Home() {
                     {a.categoryLabel} · {a.readMinutes} min read
                   </p>
                   <p className="mt-2 text-xl font-medium leading-snug tracking-tight">{a.title}</p>
-                </Link>
+                </DetailLink>
               ))}
             </div>
           )}

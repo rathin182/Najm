@@ -17,9 +17,13 @@ import { useAdmin } from "@/lib/admin-store";
 
 type Project = {
   id: string;
+  slug: string;
   name: string;
   description: string;
   city: string;
+  countryId: string | null;
+  cityId: string | null;
+  locationId: string | null;
   image: string | null;
   published: boolean;
   featured: boolean;
@@ -27,11 +31,22 @@ type Project = {
   _count?: { listings: number };
 };
 
-type ProjectForm = Omit<Project, "id" | "_count"> & { id?: string };
+type ProjectForm = Omit<Project, "id" | "slug" | "_count" | "countryId" | "cityId" | "locationId"> & {
+  id?: string;
+  countryId: string;
+  cityId: string;
+  locationId: string;
+};
+type CountryOption = { id: string; name: string };
+type CityOption = { id: string; name: string; countryId: string };
+type LocationOption = { id: string; name: string; countryId: string | null; cityId: string | null };
 const blankProject = (): ProjectForm => ({
   name: "",
   description: "",
   city: "",
+  countryId: "",
+  cityId: "",
+  locationId: "",
   image: "",
   published: false,
   featured: false,
@@ -41,6 +56,9 @@ const blankProject = (): ProjectForm => ({
 export default function ProjectsAdmin() {
   const { can } = useAdmin();
   const [projects, setProjects] = useState<Project[]>([]);
+  const [countries, setCountries] = useState<CountryOption[]>([]);
+  const [cities, setCities] = useState<CityOption[]>([]);
+  const [locations, setLocations] = useState<LocationOption[]>([]);
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<ProjectForm | null>(null);
@@ -78,11 +96,41 @@ export default function ProjectsAdmin() {
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      fetch("/api/admin/countries", { credentials: "include", cache: "no-store" }),
+      fetch("/api/admin/cities", { credentials: "include", cache: "no-store" }),
+      fetch("/api/admin/locations", { credentials: "include", cache: "no-store" }),
+    ])
+      .then(async ([countryResponse, cityResponse, locationResponse]) => {
+        if (!countryResponse.ok || !cityResponse.ok || !locationResponse.ok) {
+          throw new Error("Could not load project location options.");
+        }
+        const [countryRows, cityRows, locationRows] = await Promise.all([
+          countryResponse.json(), cityResponse.json(), locationResponse.json(),
+        ]);
+        if (!cancelled) {
+          setCountries(countryRows as CountryOption[]);
+          setCities(cityRows as CityOption[]);
+          setLocations(locationRows as LocationOption[]);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) toast.error(error instanceof Error ? error.message : "Could not load project location options.");
+      });
+    return () => { cancelled = true; };
+  }, []);
+
   const visible = projects.filter((project) =>
     `${project.name} ${project.city} ${project.description}`
       .toLowerCase()
       .includes(query.toLowerCase()),
   );
+  const formCities = editing ? cities.filter((city) => city.countryId === editing.countryId) : [];
+  const formLocations = editing
+    ? locations.filter((location) => location.cityId === editing.cityId && location.countryId === editing.countryId)
+    : [];
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -268,6 +316,9 @@ export default function ProjectsAdmin() {
                             name: project.name,
                             description: project.description,
                             city: project.city,
+                            countryId: project.countryId ?? "",
+                            cityId: project.cityId ?? "",
+                            locationId: project.locationId ?? "",
                             image: project.image,
                             published: project.published,
                             featured: project.featured,
@@ -328,13 +379,50 @@ export default function ProjectsAdmin() {
               </label>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-sm text-muted-foreground">City / location</span>
-                  <input
+                  <span className="text-sm text-muted-foreground">Country</span>
+                  <select
                     className="field"
-                    maxLength={120}
-                    value={editing.city}
-                    onChange={(event) => setEditing({ ...editing, city: event.target.value })}
-                  />
+                    required
+                    value={editing.countryId}
+                    onChange={(event) => setEditing({
+                      ...editing,
+                      countryId: event.target.value,
+                      cityId: "",
+                      city: "",
+                      locationId: "",
+                    })}
+                  >
+                    <option value="">Select a country</option>
+                    {countries.map((country) => <option key={country.id} value={country.id}>{country.name}</option>)}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm text-muted-foreground">City</span>
+                  <select
+                    className="field"
+                    required
+                    disabled={!editing.countryId}
+                    value={editing.cityId}
+                    onChange={(event) => {
+                      const city = formCities.find((item) => item.id === event.target.value);
+                      setEditing({ ...editing, cityId: event.target.value, city: city?.name ?? "", locationId: "" });
+                    }}
+                  >
+                    <option value="">{editing.countryId ? "Select a city" : "Select a country first"}</option>
+                    {formCities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm text-muted-foreground">Location <span className="text-xs">(optional)</span></span>
+                  <select
+                    className="field"
+                    disabled={!editing.cityId}
+                    value={editing.locationId}
+                    onChange={(event) => setEditing({ ...editing, locationId: event.target.value })}
+                  >
+                    <option value="">No specific location</option>
+                    {formLocations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
+                  </select>
                 </label>
                 <label className="flex flex-col gap-1.5">
                   <span className="text-sm text-muted-foreground">Cover image</span>

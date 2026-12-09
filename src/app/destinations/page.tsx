@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { DetailLink } from "@/components/site/DetailLink";
 import { ArrowUpRight } from "lucide-react";
 import { getPublicDestinations } from "@/lib/destinations";
 
@@ -15,7 +15,7 @@ export default async function DestinationsPage() {
         {destinations.length === 0 ? <p className="mt-12 rounded-3xl bg-cream p-8 text-muted-foreground">Destinations are being added. Please check back soon.</p> : (
           <div className="mt-12 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {destinations.map((destination) => (
-              <Link key={destination.id} href={`/destinations/${destination.id}`} className="group block" data-reveal>
+              <DetailLink key={destination.id} href={`/destinations/${destination.slug}`} className="group block" data-reveal>
                 <div className="relative aspect-[16/10] overflow-hidden rounded-[1.75rem] bg-cream">
                   {destination.image && <img src={destination.image} alt={destination.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]" />}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
@@ -25,7 +25,7 @@ export default async function DestinationsPage() {
                   </div>
                 </div>
                 {destination.description && <p className="mt-4 line-clamp-2 px-1 text-sm text-muted-foreground">{destination.description}</p>}
-              </Link>
+              </DetailLink>
             ))}
           </div>
         )}

@@ -1,12 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import { DetailLink } from "@/components/site/DetailLink";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useReveal } from "@/components/site/motion";
 
 type Article = {
   id: string;
+  slug: string;
   title: string;
   excerpt: string | null;
   categoryLabel: string;
@@ -137,8 +138,8 @@ function Knowledge() {
         )}
 
         {!loading && !error && lead && (
-          <Link
-            href={`/knowledge/${lead.id}`}
+          <DetailLink
+            href={`/knowledge/${lead.slug}`}
             className="group mt-12 grid gap-8 rounded-[2.5rem] bg-cream p-3 md:grid-cols-2"
             data-reveal
           >
@@ -166,15 +167,15 @@ function Knowledge() {
                 <ArrowUpRight className="h-5 w-5" />
               </span>
             </div>
-          </Link>
+          </DetailLink>
         )}
 
         {!loading && !error && rest.length > 0 && (
           <div className={`grid gap-8 ${showLead ? "mt-8" : "mt-12"} ${gridCols}`}>
             {rest.map((article) => (
-              <Link
+              <DetailLink
                 key={article.id}
-                href={`/knowledge/${article.id}`}
+                href={`/knowledge/${article.slug}`}
                 className="group flex flex-col rounded-[2rem] bg-cream p-3"
                 data-reveal
               >
@@ -193,7 +194,7 @@ function Knowledge() {
                     Read article <ArrowUpRight className="h-5 w-5" />
                   </span>
                 </div>
-              </Link>
+              </DetailLink>
             ))}
           </div>
         )}

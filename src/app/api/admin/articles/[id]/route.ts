@@ -8,6 +8,7 @@ import {
   toArticleDTO,
 } from "@/lib/articles";
 import { articleSchema } from "@/lib/article-validation";
+import { uniqueSlug } from "@/lib/slug";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -84,6 +85,7 @@ export async function PUT(
     }
 
     const data = parsed.data;
+    const slug = await uniqueSlug(data.title, async (candidate) => !!(await prisma.article.findUnique({ where: { slug: candidate }, select: { id: true } })), existingArticle.slug, "article");
     const content = sanitizeArticleHtml(data.content);
 
     if (
@@ -99,6 +101,7 @@ export async function PUT(
     const article = await prisma.article.update({
       where: { id },
       data: {
+        slug,
         title: data.title,
         excerpt: data.excerpt,
         category: data.category ?? null,

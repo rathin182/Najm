@@ -9,6 +9,7 @@ import {
   toArticleListDTO,
 } from "@/lib/articles";
 import { articleSchema } from "@/lib/article-validation";
+import { uniqueSlug } from "@/lib/slug";
 
 export async function GET(request: NextRequest) {
   const { error } = await guard(["ADMIN"]);
@@ -64,6 +65,7 @@ if (error) return error;
     }
 
     const data = parsed.data;
+    const slug = await uniqueSlug(data.title, async (candidate) => !!(await prisma.article.findUnique({ where: { slug: candidate }, select: { id: true } })), undefined, "article");
     const content = sanitizeArticleHtml(data.content);
 
     if (
@@ -78,6 +80,7 @@ if (error) return error;
 
     const article = await prisma.article.create({
       data: {
+        slug,
         title: data.title,
         excerpt: data.excerpt,
         category: data.category ?? null,

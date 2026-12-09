@@ -124,6 +124,15 @@ export function PropertyCard({
                 {p.baths} Baths
               </span>
             )}
+            {p.baths > 0 && typeof parking === "number" && parking > 0 && (
+              <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
+            )}
+            {typeof parking === "number" && parking > 0 && (
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <CarFront className="h-3.5 w-3.5 text-primary" />
+                {parking} Parking
+              </span>
+            )}
           </div>
         )}
         {hasPaymentDetails && (

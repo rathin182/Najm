@@ -94,9 +94,9 @@ export function Nav() {
   const phoneHref = phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : "";
   const whatsappHref = whatsapp ? `https://wa.me/${whatsapp.replace(/\D/g, "")}` : "";
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-4 pt-2">
+    <header className="fixed inset-x-0 top-0 z-50 px-8 pt-8">
       <nav
-        className={`relative mx-auto flex items-center justify-between rounded-xl border border-border/50 py-3 pl-4 pr-2 transition-colors duration-500 sm:pl-5 ${scrolled ? "bg-background/95 shadow-sm backdrop-blur-xl" : "bg-background/90 shadow-sm backdrop-blur-xl mt-4"}`}
+        className={`relative mx-auto flex items-center justify-between rounded-xl border border-border/50 py-3 pl-4 pr-2 transition-colors duration-500 sm:pl-5 ${scrolled ? "bg-background/95 shadow-sm backdrop-blur-xl" : "bg-background/90 shadow-sm backdrop-blur-xl"}`}
       >
         <Link
           href="/"

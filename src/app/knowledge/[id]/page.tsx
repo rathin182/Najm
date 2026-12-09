@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, Check, Link2 } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { sanitizeArticleHtml, type ArticleDTO } from "@/lib/articles";
+import { safeReturnTo } from "@/lib/navigation-return";
 
 function formatDate(iso: string | null) {
   if (!iso) return null;
@@ -15,6 +17,9 @@ function formatDate(iso: string | null) {
 
 function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const returnTo = safeReturnTo(searchParams.get("from") ?? undefined, "/knowledge");
 
   const [article, setArticle] = useState<ArticleDTO | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
@@ -32,6 +37,10 @@ function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
         setArticle(a);
         setState("ready");
         document.title = `${a.title} — Najm Estate`;
+        if (id !== a.slug) {
+          const from = new URLSearchParams(window.location.search).get("from");
+          router.replace(`/knowledge/${a.slug}${from ? `?from=${encodeURIComponent(from)}` : ""}`);
+        }
       })
       .catch(() => active && setState("missing"));
 
@@ -88,11 +97,11 @@ function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
 
       <div className="mx-auto max-w-5xl">
         <Link
-          href="/knowledge"
+          href={returnTo}
           className="inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2 text-sm transition-colors hover:bg-primary/10"
         >
           <ArrowLeft className="h-4 w-4" />
-          Knowledge Hub
+          Back
         </Link>
 
         {state === "loading" && (
@@ -113,7 +122,7 @@ function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
               It may have been unpublished or moved.
             </p>
             <Link
-              href="/knowledge"
+              href={returnTo}
               className="mt-8 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-primary-foreground"
             >
               Browse all articles
@@ -191,10 +200,10 @@ function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
                   </button>
 
                   <Link
-                    href="/knowledge"
+                    href={returnTo}
                     className="inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2 text-sm transition-colors hover:bg-primary/10"
                   >
-                    All articles
+                    Back
                   </Link>
                 </div>
               </div>

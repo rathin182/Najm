@@ -70,6 +70,7 @@ export function ArticleEditor({ id }: { id?: string }) {
   const router = useRouter();
 
   const [form, setForm] = useState<Form>(EMPTY);
+  const [slug, setSlug] = useState("");
   const [loading, setLoading] = useState(!!id);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -104,6 +105,7 @@ export function ArticleEditor({ id }: { id?: string }) {
           content: article.content ?? "",
           status: article.status,
         });
+        setSlug(article.slug);
       })
       .catch((error) => {
         toast.error(
@@ -154,6 +156,7 @@ export function ArticleEditor({ id }: { id?: string }) {
       if (!response.ok) {
         throw new Error(body?.error ?? "Could not save article.");
       }
+      if (body?.article?.slug) setSlug(body.article.slug);
 
       toast.success(
         status === "PUBLISHED"
@@ -248,9 +251,9 @@ export function ArticleEditor({ id }: { id?: string }) {
               All articles
             </Link>
 
-            {live && id && (
+            {live && slug && (
               <a
-                href={`/knowledge/${id}`}
+                href={`/knowledge/${slug}`}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-2 rounded-full bg-background px-5 py-3"

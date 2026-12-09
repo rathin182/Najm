@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import type { Property } from "@/data/properties";
 import {
   Bath,
@@ -20,6 +21,7 @@ import { buildBrochureHtml } from "@/lib/brochure-template";
 import { EnquiryForm } from "@/components/site/EnquiryForm";
 import { PropertyCard } from "@/components/site/PropertyCard";
 import { PropertyCardLink } from "@/components/site/PropertyCardLink";
+import { safeReturnTo } from "@/lib/navigation-return";
 import {
   Dialog,
   DialogContent,
@@ -49,6 +51,8 @@ const moneyUSD = (sar: number) =>
   `USD ${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.round(sar / 3.75))} approx.`;
 
 export default function PropertyDetailClient({ initialProperty }: { initialProperty: Property }) {
+  const searchParams = useSearchParams();
+  const returnTo = safeReturnTo(searchParams.get("from") ?? undefined, "/properties");
   const p = initialProperty.images.length
     ? initialProperty
     : { ...initialProperty, images: ["/images/hero.jpg"] };
@@ -142,10 +146,10 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
     <main className="min-h-screen px-4 pb-28 pt-28 md:px-9 lg:pb-20">
       <div className="mx-auto w-full max-w-[1460px]">
         <PropertyCardLink
-          href="/properties"
+          href={returnTo}
           className="text-sm text-muted-foreground hover:text-primary"
         >
-          ← Properties
+          ← Back
         </PropertyCardLink>
 
         <header className="py-5 sm:py-7">

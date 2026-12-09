@@ -17,6 +17,7 @@ export type ArticleStatus = "DRAFT" | "PUBLISHED";
 
 export type ArticleDTO = {
   id: string;
+  slug: string;
   title: string;
   excerpt: string | null;
   category: string | null;
@@ -117,6 +118,7 @@ export function generateArticleExcerpt(
 
 type ArticleRow = {
   id: string;
+  slug: string;
   title: string;
   excerpt: string | null;
   category: string | null;
@@ -132,6 +134,7 @@ type ArticleRow = {
 
 export const toArticleDTO = (r: ArticleRow): ArticleDTO => ({
   id: r.id,
+  slug: r.slug,
   title: r.title,
   excerpt: r.excerpt,
   category: r.category,

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { DetailLink } from "@/components/site/DetailLink";
 import { ArrowUpRight, MapPin } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 
@@ -8,7 +8,7 @@ export default async function ProjectsPage() {
   const projects = await prisma.project.findMany({
     where: { published: true },
     orderBy: [{ featured: "desc" }, { sortOrder: "asc" }, { updatedAt: "desc" }],
-    select: { id: true, name: true, description: true, city: true, image: true },
+    select: { id: true, slug: true, name: true, description: true, city: true, image: true },
   });
 
   return (
@@ -25,9 +25,9 @@ export default async function ProjectsPage() {
         {projects.length ? (
           <div className="grid gap-6 md:grid-cols-2">
             {projects.map((project) => (
-              <Link
+              <DetailLink
                 key={project.id}
-                href={`/projects/${project.id}`}
+                href={`/projects/${project.slug}`}
                 className="group relative block aspect-[2.35/1] overflow-hidden rounded-[1.75rem] bg-cream"
               >
                 {project.image ? (
@@ -60,7 +60,7 @@ export default async function ProjectsPage() {
                     <ArrowUpRight className="h-5 w-5" />
                   </span>
                 </div>
-              </Link>
+              </DetailLink>
             ))}
           </div>
         ) : (

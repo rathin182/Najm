@@ -129,7 +129,7 @@ export function Nav() {
           >
             Properties
           </Link>
-          <Link
+          {/* <Link
             href="/#featured-projects"
             onClick={(event) => {
               event.preventDefault();
@@ -142,7 +142,7 @@ export function Nav() {
             className={link}
           >
             Projects
-          </Link>
+          </Link> */}
           <div
             className="relative"
             onMouseEnter={() => setInternationalOpen(true)}
@@ -365,7 +365,7 @@ export function Nav() {
           >
             Properties
           </Link>
-          <Link
+          {/* <Link
             href="/#featured-projects"
             onClick={(event) => {
               event.preventDefault();
@@ -378,7 +378,7 @@ export function Nav() {
             }}
           >
             Projects
-          </Link>
+          </Link> */}
           <button
             type="button"
             onClick={() => setInternationalOpen((value) => !value)}

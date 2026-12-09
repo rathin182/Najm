@@ -180,7 +180,7 @@ function Hero() {
 
             <button
               type="submit"
-              className="flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-background hover:text-foreground lg:my-0.5 lg:mr-0.5"
+              className="flex items-center justify-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-background hover:text-foreground lg:my-0.5 lg:mr-0.5"
             >
               <Search className="h-4 w-4" />
               <span>Search</span>

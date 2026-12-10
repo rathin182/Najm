@@ -193,6 +193,7 @@ model Listing {
   amenities         String[]  @default([])
   keyFeatures       String[]  @default([])
   projectedYield    String?
+  years             Int?
   titleAr           String?
   locationAr        String?
   details           Json      @default("{}")

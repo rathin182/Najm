@@ -20,7 +20,7 @@ const propertySchema = z
     district: z.string().trim().max(150),
     countryId: z.string().min(1),
     cityId: z.string().min(1),
-    locationId: z.string().min(1),
+    locationId: z.string().min(1).nullable().optional(),
     destinationId: z.string().min(1).max(200).nullable().optional(),
     projectId: z.string().min(1).max(200).nullable().optional(),
     agentId: z.string().min(1).max(200).nullable().optional(),
@@ -42,6 +42,7 @@ const propertySchema = z
       .optional(),
     status: z.enum(["Ready", "Off-plan"]),
     year: z.number().int().min(1800).max(2200),
+    years: z.number().int().positive().optional(),
     amenities: z
       .array(
         z.union([
@@ -153,19 +154,29 @@ export async function POST(request: Request) {
     );
   }
   const p = parsed.data;
-  const configuredLocation = await prisma.location.findUnique({
-    where: { id: p.locationId },
-    include: {
-      city: { select: { id: true, name: true, countryId: true } },
-      country: { select: { id: true, name: true, currencyCode: true } },
-    },
-  });
+  const [configuredLocation, configuredCity, configuredCountry] = await Promise.all([
+    p.locationId
+      ? prisma.location.findUnique({
+          where: { id: p.locationId },
+          include: {
+            city: { select: { id: true, name: true, countryId: true } },
+            country: { select: { id: true, name: true, currencyCode: true } },
+          },
+        })
+      : null,
+    prisma.city.findUnique({ where: { id: p.cityId }, select: { id: true, name: true, countryId: true } }),
+    prisma.country.findUnique({ where: { id: p.countryId }, select: { id: true, name: true, currencyCode: true } }),
+  ]);
   if (
-    !configuredLocation ||
-    configuredLocation.countryId !== p.countryId ||
-    configuredLocation.cityId !== p.cityId ||
-    configuredLocation.city?.countryId !== p.countryId ||
-    configuredLocation.country?.id !== p.countryId
+    !configuredCity ||
+    !configuredCountry ||
+    configuredCity.countryId !== p.countryId ||
+    (p.locationId &&
+      (!configuredLocation ||
+        configuredLocation.countryId !== p.countryId ||
+        configuredLocation.cityId !== p.cityId ||
+        configuredLocation.city?.countryId !== p.countryId ||
+        configuredLocation.country?.id !== p.countryId))
   ) {
     return Response.json(
       { error: "Choose a location that belongs to the selected city and country." },
@@ -284,15 +295,16 @@ export async function POST(request: Request) {
     furnished: p.details?.furnishing.toLowerCase().includes("furnished") ?? false,
     floors: Number.parseInt(p.details?.floors ?? "", 10) || null,
     yearBuilt: p.year,
+    years: p.years ?? null,
     areaSqm: Math.round(p.area),
     locality: p.district || null,
-    city: configuredLocation.city.name,
-    locationId: configuredLocation.id,
-    currencyCode: configuredLocation.country.currencyCode,
+    city: configuredCity.name,
+    locationId: configuredLocation?.id ?? null,
+    currencyCode: configuredCountry.currencyCode,
     destinationId: p.destinationId || null,
     projectId: p.projectId || null,
     agentId: p.agentId || null,
-    state: configuredLocation.country.name,
+    state: configuredCountry.name,
     latitude: p.details?.lat ?? null,
     longitude: p.details?.lng ?? null,
     isOffPlan: p.status === "Off-plan",

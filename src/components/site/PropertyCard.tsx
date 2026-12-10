@@ -31,7 +31,7 @@ export function PropertyCard({
   const downPayment =
     plan.find(([label]) => /down payment/i.test(label))?.[1] ??
     plan.find(([, value]) => /%/.test(value))?.[1];
-  const duration = details?.handover?.trim();
+  const duration = p.years ? `${p.years} Years` : "";
   const parking = details?.parking;
   const highlights = (p.short || "")
     .split(/[.!;|\u2022]+/)
@@ -140,7 +140,7 @@ export function PropertyCard({
             <span className="flex-1 px-2 py-1.5">
               {downPayment ? `${downPayment} Down Payment` : ""}
             </span>
-            {downPayment && duration && <span className="my-1 w-px bg-border" />}
+            {downPayment && duration && <span className="my-1 w-px bg-green-700" />}
             {duration && <span className="flex-1 px-2 py-1.5">{duration}</span>}
           </div>
         )}

@@ -50,6 +50,7 @@ export type Property = {
   investment?: { yield: number; label: string };
   status: "Ready" | "Off-plan";
   year: number;
+  years?: number;
   amenities: Array<string | PropertyAmenity>;
 };
 

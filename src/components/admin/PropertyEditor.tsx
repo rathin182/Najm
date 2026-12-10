@@ -238,21 +238,23 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
         setCountryOptions(countries);
         setCityOptions(cities);
         setLocationOptions(locations);
-        // Older listings only stored a display name. Recover the linked selectors
-        // when there is an unambiguous match to a managed location.
+        // Older listings may have city and country display names without saved
+        // geography IDs. Recover the selectors from the managed city records.
         setP((current) => {
-          if (current.locationId) return current;
-          const match = locations.find(
-            (location: LocationOption) =>
-              location.name.toLowerCase() === current.city.toLowerCase(),
+          const cityMatch = cities.find(
+            (city: CityOption) => city.name.trim().toLowerCase() === current.city.trim().toLowerCase(),
           );
-          if (!match) return current;
+          const countryId = current.countryId ?? cityMatch?.countryId;
+          const cityId = current.cityId ?? cityMatch?.id;
+          if (!countryId && !cityId) return current;
           return {
             ...current,
-            locationId: match.id,
-            countryId: match.countryId ?? undefined,
-            cityId: match.cityId ?? undefined,
-            currencyCode: match.country?.currencyCode ?? "SAR",
+            ...(countryId ? { countryId } : {}),
+            ...(cityId ? { cityId } : {}),
+            currencyCode:
+              countries.find((country: CountryOption) => country.id === countryId)?.currencyCode ??
+              current.currencyCode ??
+              "SAR",
           };
         });
       })
@@ -340,16 +342,17 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
 
   const save = async () => {
     const selectedLocation = locationOptions.find((location) => location.id === p.locationId);
-    const validLocation = Boolean(
-      p.countryId &&
-      p.cityId &&
-      selectedLocation &&
-      selectedLocation.countryId === p.countryId &&
-      selectedLocation.cityId === p.cityId,
-    );
+    const validGeography = Boolean(p.countryId && p.cityId);
+    const validLocation =
+      !p.locationId ||
+      Boolean(
+        selectedLocation &&
+          selectedLocation.countryId === p.countryId &&
+          selectedLocation.cityId === p.cityId,
+      );
     const missing = [
       !p.title.trim() && "title",
-      !validLocation && "country, city, and matching location",
+      (!validGeography || !validLocation) && "country and city, with a matching location if selected",
       !p.district.trim() && "district",
       p.price <= 0 && "price",
       p.area <= 0 && "area",
@@ -692,14 +695,14 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
                   ))}
               </select>
             </F>
-            <F label="Location">
+            <F label="Location (optional)">
               <select
                 className="field"
                 value={p.locationId ?? ""}
                 disabled={!p.countryId || !p.cityId || geoLoading}
                 onChange={(e) => set("locationId", e.target.value || undefined)}
               >
-                <option value="">{p.cityId ? "Select a location" : "Select a city first"}</option>
+                <option value="">{p.cityId ? "No location selected" : "Select a city first"}</option>
                 {locationOptions
                   .filter(
                     (location) =>
@@ -994,6 +997,23 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
 
           <Section title="Payment plan">
             <Pairs list={x.plan} onChange={(v) => setE("plan", v)} a="Milestone" b="Share" />
+            <F label="Years (optional)">
+              <input
+                className="field"
+                type="number"
+                min={1}
+                value={p.years ?? ""}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value) set("years", Number(value));
+                  else {
+                    const { years: _years, ...property } = p;
+                    setP(property);
+                  }
+                }}
+                placeholder="e.g. 5"
+              />
+            </F>
           </Section>
 
           <Section title="Location">

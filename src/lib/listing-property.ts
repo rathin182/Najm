@@ -43,6 +43,7 @@ export function listingToProperty(listing: ListingWithMedia): AdminProperty {
     featuredPlacement: listing.featuredPlacement,
     status: listing.isOffPlan ? "Off-plan" : "Ready",
     year: listing.yearBuilt ?? new Date(listing.createdAt).getFullYear(),
+    ...(listing.years != null ? { years: listing.years } : {}),
     amenities: listing.amenities.map(normalizeAmenity),
     views: listing.viewCount,
     published: listing.status === "LIVE",

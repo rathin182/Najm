@@ -22,7 +22,7 @@ export async function GET() {
     for (const group of HOME_SEARCH_GROUPS)
       result[group] = rows
         .filter((row) => row.group === group)
-        .map(({ id, value, label }) => ({ id, value, label }));
+        .map(({ id, value, label, multiFloor }) => ({ id, value, label, multiFloor }));
     result.locations = locations.map(({ id, name, featured, image, sortOrder }) => ({ id, value: name, label: name, featured, image, sortOrder }));
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (cause) {
@@ -76,6 +76,7 @@ export async function POST(request: Request) {
             ...option,
             value: option.value.trim(),
             label: option.label.trim(),
+            multiFloor: option.multiFloor ?? false,
             position,
           }));
 
@@ -135,11 +136,13 @@ export async function POST(request: Request) {
                 label: option.label,
                 position: option.position,
                 enabled: true,
+                multiFloor: option.multiFloor,
               },
               update: {
                 label: option.label,
                 position: option.position,
                 enabled: true,
+                multiFloor: option.multiFloor,
               },
             });
           }
@@ -167,7 +170,7 @@ export async function POST(request: Request) {
     for (const group of HOME_SEARCH_GROUPS) {
       result[group] = saved
         .filter((row) => row.group === group)
-        .map(({ id, value, label }) => ({ id, value, label }));
+        .map(({ id, value, label, multiFloor }) => ({ id, value, label, multiFloor }));
 
     result.locations = locations.map(({ id, name, featured, image, sortOrder }) => ({ id, value: name, label: name, featured, image, sortOrder }));
     }

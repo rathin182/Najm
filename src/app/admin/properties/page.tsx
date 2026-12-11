@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Eye, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
+import { Eye, LoaderCircle, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { TYPES, formatCurrency } from "@/data/properties";
@@ -14,6 +14,7 @@ function PropertiesAdmin() {
   const [city, setCity] = useState("");
   const [cityOptions, setCityOptions] = useState<string[]>([]);
   const [type, setType] = useState("");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -25,7 +26,10 @@ function PropertiesAdmin() {
       .then((listings) => {
         if (!cancelled && Array.isArray(listings)) replaceProperties(listings);
       })
-      .catch(() => toast.error("Could not load saved listings."));
+      .catch(() => toast.error("Could not load saved listings."))
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -108,7 +112,7 @@ function PropertiesAdmin() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {list.map((p) => (
+        {!loading && list.map((p) => (
           <Panel key={p.id} className="!p-3">
             <div className="relative aspect-[4/3] overflow-hidden rounded-[1.25rem]">
               <img
@@ -196,7 +200,16 @@ function PropertiesAdmin() {
           </Panel>
         ))}
       </div>
-      {list.length === 0 && <Panel>No properties match.</Panel>}
+      {loading ? (
+        <Panel className="!p-10">
+          <div className="flex items-center justify-center gap-3 text-muted-foreground" role="status" aria-live="polite">
+            <LoaderCircle className="h-5 w-5 animate-spin text-primary" />
+            <span>Loading properties…</span>
+          </div>
+        </Panel>
+      ) : list.length === 0 ? (
+        <Panel>{properties.length === 0 ? "No properties have been added yet." : "No properties match."}</Panel>
+      ) : null}
     </div>
   );
 }

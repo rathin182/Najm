@@ -27,6 +27,7 @@ import {
   type FeatureGroup,
   type Pair,
   type PropertyExtra,
+  type PropertyFloorPlan,
 } from "@/lib/admin-store";
 import { CATEGORY_TYPES } from "@/lib/property-categories";
 import type { HomeSearchOptions } from "@/lib/home-search-options";
@@ -85,6 +86,7 @@ function extraFor(p: AdminProperty): PropertyExtra {
   const base: PropertyExtra = {
     plot: empty ? 0 : d.plot,
     floors: empty ? "" : d.floors,
+    totalFloors: empty ? "" : (p as AdminProperty & { totalFloors?: number | null }).totalFloors ?? "",
     parking: empty ? 0 : d.parking,
     furnishing: empty ? "Unfurnished" : d.furnishing,
     facing: empty ? "North" : d.facing,
@@ -98,7 +100,7 @@ function extraFor(p: AdminProperty): PropertyExtra {
     state: "Sale",
     rooms: (empty ? [["", ""]] : d.rooms) as Pair[],
     nearby: (empty ? [["", ""]] : d.nearby) as Pair[],
-    plan: d.plan as Pair[],
+    plan: (empty ? [] : d.plan) as Pair[],
     features: [],
     agentName: "",
     agentPhone: "",
@@ -157,6 +159,7 @@ const SECTIONS = [
   "Investment",
   "Visibility",
 ] as const;
+const PAYMENT_STAGES = ["Down payment", "During Construction", "On handover"] as const;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, "-");
 const EDITOR_CATEGORY_TYPES = {
   Commercial: CATEGORY_TYPES.commercial,
@@ -182,6 +185,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
     Commercial: [...EDITOR_CATEGORY_TYPES.Commercial],
     Residential: [...EDITOR_CATEGORY_TYPES.Residential],
   });
+  const [multiFloorTypes, setMultiFloorTypes] = useState<{ Commercial: string[]; Residential: string[] }>({ Commercial: [], Residential: [] });
   const [locationOptions, setLocationOptions] = useState<LocationOption[]>([]);
   const [countryOptions, setCountryOptions] = useState<CountryOption[]>([]);
   const [cityOptions, setCityOptions] = useState<CityOption[]>([]);
@@ -199,6 +203,11 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
         ? (initial.details as { bathrooms: Pair[] }).bathrooms
         : null) ?? Array.from({ length: initial.baths || 0 }, () => ["Bathroom", ""] as Pair),
   );
+  const [selectedFloor, setSelectedFloor] = useState(1);
+  const [floorPlans, setFloorPlans] = useState<PropertyFloorPlan[]>(() => {
+    const saved = (initial.details as { floorPlans?: PropertyFloorPlan[] } | undefined)?.floorPlans;
+    return Array.isArray(saved) ? saved : [];
+  });
   useEffect(() => {
     let cancelled = false;
     fetch("/api/home-search-options", { cache: "no-store" })
@@ -212,6 +221,10 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
         setCategoryTypes({
           Residential: options[CATEGORY_GROUPS.residential].map((option) => option.value),
           Commercial: options[CATEGORY_GROUPS.commercial].map((option) => option.value),
+        });
+        setMultiFloorTypes({
+          Residential: options[CATEGORY_GROUPS.residential].filter((option) => option.multiFloor).map((option) => option.value),
+          Commercial: options[CATEGORY_GROUPS.commercial].filter((option) => option.multiFloor).map((option) => option.value),
         });
       })
       .catch(() => undefined);
@@ -323,6 +336,8 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
         if (cancelled) return;
         setP(listing);
         setX(extraFor(listing));
+        const savedPlans = (listing.details as { floorPlans?: PropertyFloorPlan[] } | undefined)?.floorPlans;
+        setFloorPlans(Array.isArray(savedPlans) ? savedPlans : []);
         setBathrooms(
           Array.isArray((listing.details as { bathrooms?: Pair[] } | undefined)?.bathrooms)
             ? (listing.details as { bathrooms: Pair[] }).bathrooms
@@ -339,6 +354,25 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
     setP((c) => ({ ...c, [k]: v }));
   const setE = <K extends keyof PropertyExtra>(k: K, v: PropertyExtra[K]) =>
     setX((c) => ({ ...c, [k]: v }));
+  const multiFloorEnabled = multiFloorTypes[category].some((value) => value.toLowerCase() === p.type.toLowerCase());
+  const uploadFloorImage = async (file: File) => {
+    setBusyLabel("Uploading floor plan image…");
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      const response = await fetch("/api/admin/uploads", { method: "POST", credentials: "include", body: form });
+      const result = await response.json();
+      if (!response.ok || result.kind !== "image" || typeof result.url !== "string")
+        throw new Error(result.error ?? "Could not upload floor plan image.");
+      return result.url as string;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not upload floor plan image.");
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const save = async () => {
     const selectedLocation = locationOptions.find((location) => location.id === p.locationId);
@@ -384,6 +418,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
           nearby: clean(x.nearby),
           plan: clean(x.plan),
           bathrooms: clean(bathrooms),
+          floorPlans: multiFloorEnabled ? undefined : floorPlans,
         },
       };
       const response = await fetch("/api/admin/listings", {
@@ -923,6 +958,19 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
                 placeholder="e.g. 2 levels or Floor 21"
               />
             </F>
+            {multiFloorTypes[category].some((value) => value.toLowerCase() === p.type.toLowerCase()) && (
+              <F label="Total floors">
+                <input
+                  className="field"
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={x.totalFloors}
+                  onChange={(event) => setE("totalFloors", event.target.value === "" ? "" : Number(event.target.value))}
+                  placeholder="Enter total floors"
+                />
+              </F>
+            )}
             <F label="Parking spaces">
               <input
                 className="field"
@@ -980,12 +1028,23 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
             </F>
           </Section>
 
-          <RoomsLivingSpaces
-            list={x.rooms}
-            onChange={(v) => setE("rooms", v)}
-            bathrooms={bathrooms}
-            onBathroomsChange={setBathrooms}
-          />
+          {multiFloorEnabled ? (
+            <RoomsLivingSpaces
+              list={x.rooms}
+              onChange={(v) => setE("rooms", v)}
+              bathrooms={bathrooms}
+              onBathroomsChange={setBathrooms}
+            />
+          ) : (
+            <PerFloorPlans
+              plans={floorPlans}
+              setPlans={setFloorPlans}
+              selectedFloor={selectedFloor}
+              setSelectedFloor={setSelectedFloor}
+              floorCount={Math.min(100, Math.max(1, Number.parseInt(x.floors, 10) || 1))}
+              uploadImage={uploadFloorImage}
+            />
+          )}
 
           <Section title="Amenities" hint="Add a name and choose its Lucide icon.">
             <PropertyAmenitiesEditor values={p.amenities} onChange={(v) => set("amenities", v)} />
@@ -996,7 +1055,35 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
           </Section>
 
           <Section title="Payment plan">
-            <Pairs list={x.plan} onChange={(v) => setE("plan", v)} a="Milestone" b="Share" />
+            <p className="text-sm text-muted-foreground sm:col-span-2">
+              Add the percentages that apply. Leave any stage blank if it does not apply.
+            </p>
+            {PAYMENT_STAGES.map((stage) => {
+              const value = x.plan.find(([label]) => label.trim().toLowerCase() === stage.toLowerCase())?.[1] ?? "";
+              return (
+                <F key={stage} label={stage}>
+                  <div className="relative">
+                    <input
+                      className="field pr-10"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.1"
+                      inputMode="decimal"
+                      value={value.replace(/\s*%\s*$/, "")}
+                      onChange={(e) => {
+                        const next = x.plan.filter(([label]) => label.trim().toLowerCase() !== stage.toLowerCase());
+                        if (e.target.value.trim()) next.push([stage, `${e.target.value.trim()}%`]);
+                        setE("plan", next);
+                      }}
+                      placeholder="Optional"
+                      aria-label={`${stage} percentage (optional)`}
+                    />
+                    <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+                  </div>
+                </F>
+              );
+            })}
             <F label="Years (optional)">
               <input
                 className="field"
@@ -1288,6 +1375,87 @@ function F({ label, wide, children }: { label: string; wide?: boolean; children:
   );
 }
 
+function PerFloorPlans({
+  plans,
+  setPlans,
+  selectedFloor,
+  setSelectedFloor,
+  floorCount,
+  uploadImage,
+}: {
+  plans: PropertyFloorPlan[];
+  setPlans: (plans: PropertyFloorPlan[]) => void;
+  selectedFloor: number;
+  setSelectedFloor: (floor: number) => void;
+  floorCount: number;
+  uploadImage: (file: File) => Promise<string | null>;
+}) {
+  useEffect(() => {
+    if (selectedFloor > floorCount) setSelectedFloor(floorCount);
+  }, [floorCount, selectedFloor, setSelectedFloor]);
+  const current = plans.find((plan) => plan.floor === selectedFloor) ?? {
+    floor: selectedFloor,
+    image: "",
+    rooms: [],
+    bathrooms: [],
+  };
+  const updateCurrent = (changes: Partial<PropertyFloorPlan>) => {
+    const next = { ...current, ...changes };
+    setPlans([...plans.filter((plan) => plan.floor !== selectedFloor), next].sort((a, b) => a.floor - b.floor));
+  };
+  return (
+    <section id="rooms" className="scroll-mt-24 rounded-[1.75rem] bg-background p-5 md:p-6 sm:col-span-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-medium">Floor Plan</h2>
+          <p className="text-xs text-muted-foreground">Choose a floor, add its plan image, rooms, and bathrooms.</p>
+        </div>
+        <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary">{floorCount} floors</span>
+      </div>
+      <label className="mt-4 block max-w-xs text-sm text-muted-foreground">
+        Select floor
+        <select className="field mt-1" value={selectedFloor} onChange={(event) => setSelectedFloor(Number(event.target.value))}>
+          {Array.from({ length: floorCount }, (_, index) => index + 1).map((floor) => (
+            <option key={floor} value={floor}>Floor {floor}</option>
+          ))}
+        </select>
+      </label>
+      <div className="mt-4 rounded-2xl border border-border bg-cream p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-medium">Floor {selectedFloor} plan image</p>
+            <p className="text-xs text-muted-foreground">Upload a separate image for this floor (optional).</p>
+          </div>
+          <label className="cursor-pointer rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-ink">
+            {current.image ? "Replace image" : "Upload image"}
+            <input type="file" accept="image/*" className="sr-only" onChange={async (event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              const url = await uploadImage(file);
+              if (url) updateCurrent({ image: url });
+            }} />
+          </label>
+        </div>
+        {current.image && (
+          <div className="mt-3 flex items-start gap-3">
+            <img src={current.image} alt={`Floor ${selectedFloor} floor plan`} className="max-h-64 max-w-full rounded-xl object-contain" />
+            <button type="button" onClick={() => updateCurrent({ image: "" })} className="rounded-full bg-background px-3 py-2 text-sm text-destructive">Remove</button>
+          </div>
+        )}
+      </div>
+      <div className="mt-4">
+        <RoomsLivingSpaces
+          list={current.rooms}
+          onChange={(rooms) => updateCurrent({ rooms })}
+          bathrooms={current.bathrooms}
+          onBathroomsChange={(bathrooms) => updateCurrent({ bathrooms })}
+        />
+      </div>
+    </section>
+  );
+}
+
 function RoomsLivingSpaces({
   list,
   onChange,
@@ -1300,9 +1468,14 @@ function RoomsLivingSpaces({
   onBathroomsChange: (v: Pair[]) => void;
 }) {
   const rooms = list.length ? list : ([["Bedroom", ""]] as Pair[]);
-  const bedrooms = rooms.filter(([name]) => /bedroom/i.test(name)).length;
-  const living = rooms.filter(([name]) => /living|lounge/i.test(name)).length;
-  const kitchens = rooms.filter(([name]) => /kitchen/i.test(name)).length;
+  const roomType = (name: string) => {
+    if (/living|lounge|majlis/i.test(name)) return "Living area";
+    if (/kitchen|dining/i.test(name)) return "Kitchen";
+    return "Bedroom";
+  };
+  const bedrooms = rooms.filter(([name]) => roomType(name) === "Bedroom").length;
+  const living = rooms.filter(([name]) => roomType(name) === "Living area").length;
+  const kitchens = rooms.filter(([name]) => roomType(name) === "Kitchen").length;
   const card = "rounded-xl border border-border bg-background p-3";
   const miniField =
     "mt-1 w-full rounded-lg bg-cream px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary";
@@ -1315,7 +1488,7 @@ function RoomsLivingSpaces({
       >
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-xl font-medium">Rooms &amp; Living Spaces</h2>
+            <h2 className="text-xl font-medium">Floor Plan</h2>
             <p className="text-xs text-muted-foreground">
               Manage individual rooms and their details
             </p>
@@ -1357,14 +1530,17 @@ function RoomsLivingSpaces({
               <div className="grid gap-2 sm:grid-cols-2">
                 <label className="text-xs text-muted-foreground">
                   Room type
-                  <input
+                  <select
                     className={miniField}
-                    value={name}
+                    value={roomType(name)}
                     onChange={(e) =>
                       onChange(rooms.map((r, j) => (j === i ? [e.target.value, r[1]] : r)))
                     }
-                    placeholder="e.g. Master Bedroom"
-                  />
+                  >
+                    <option>Bedroom</option>
+                    <option>Living area</option>
+                    <option>Kitchen</option>
+                  </select>
                 </label>
                 <label className="text-xs text-muted-foreground">
                   Size (m²)
@@ -1378,7 +1554,7 @@ function RoomsLivingSpaces({
                   />
                 </label>
               </div>
-              {/bedroom/i.test(name) && (
+              {roomType(name) === "Bedroom" && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   Quantity: 1{" "}
                   <span className="ml-3">

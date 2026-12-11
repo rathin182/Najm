@@ -1,0 +1,2 @@
+ALTER TABLE "HomeSearchOption"
+ADD COLUMN "multiFloor" BOOLEAN NOT NULL DEFAULT false;

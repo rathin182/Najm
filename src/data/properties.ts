@@ -16,6 +16,7 @@ export type Property = {
   type: "Villa" | "Apartment" | "Penthouse" | "Townhouse" | "Commercial";
   price: number;
   currencyCode?: string;
+  totalFloors?: number | null;
   area: number;
   beds: number;
   baths: number;
@@ -28,9 +29,13 @@ export type Property = {
   agentId?: string;
   details?: {
     parking?: number;
+    floors?: string;
     handover?: string;
     projectName?: string;
     plan?: [string, string][];
+    rooms?: [string, string][];
+    bathrooms?: [string, string][];
+    floorPlans?: { floor: number; image: string; rooms: [string, string][]; bathrooms: [string, string][] }[];
   };
   assignedAgent?: {
     id: string;
@@ -386,15 +391,17 @@ export function propertyDetails(p: Property) {
       ["Mosque", "2 min"],
     ],
     plan:
-      p.status === "Off-plan"
+      p.details?.plan
+        ? p.details.plan
+        : p.status === "Off-plan"
         ? [
-            ["On booking", "10%"],
-            ["During construction", "50%"],
+            ["Down payment", "10%"],
+            ["During Construction", "50%"],
             ["On handover", "40%"],
           ]
         : [
             ["Down payment", "20%"],
-            ["Bank financing", "80%"],
+            ["On handover", "80%"],
           ],
   };
 }

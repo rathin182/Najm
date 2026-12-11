@@ -50,12 +50,13 @@ function normalizeOptions(options: HomeSearchOptions): HomeSearchOptions {
   return Object.fromEntries(
     HOME_SEARCH_GROUPS.map((group) => [
       group,
-      options[group].map(({ value, label }) => ({
+      options[group].map(({ value, label, multiFloor }) => ({
         value: value.trim(),
         label: label.trim(),
+        multiFloor: multiFloor ?? false,
       })),
     ]),
-  ) as HomeSearchOptions;
+  ) as unknown as HomeSearchOptions;
 }
 
 export default function HomepageSearchFiltersPage() {
@@ -311,6 +312,7 @@ export default function HomepageSearchFiltersPage() {
                 onRemove={(index) => requestOptionDelete(group, index)}
                 onMove={(index, direction) => moveOption(group, index, direction)}
                 categoryLabel={CATEGORY_LABELS[category]}
+                supportsMultiFloor
               />
             );
           })}
@@ -358,6 +360,7 @@ function SearchOptionGroup({
   onRemove,
   onMove,
   categoryLabel,
+  supportsMultiFloor = false,
 }: {
   group: HomeSearchGroup;
   options: SearchOption[];
@@ -366,6 +369,7 @@ function SearchOptionGroup({
   onRemove: (index: number) => void;
   onMove: (index: number, direction: -1 | 1) => void;
   categoryLabel?: string;
+  supportsMultiFloor?: boolean;
 }) {
   const { title, hint } = HOME_SEARCH_GROUP_LABELS[group];
   const [open, setOpen] = useState(false);
@@ -405,6 +409,7 @@ function SearchOptionGroup({
                 index={index}
                 count={options.length}
                 valueFollowsLabel={VALUE_FOLLOWS_LABEL.includes(group)}
+                supportsMultiFloor={supportsMultiFloor}
                 onUpdate={(changes) => onUpdate(index, changes)}
                 onRemove={() => onRemove(index)}
                 onMove={(direction) => onMove(index, direction)}
@@ -422,6 +427,7 @@ function SearchOptionRow({
   index,
   count,
   valueFollowsLabel,
+  supportsMultiFloor,
   onUpdate,
   onRemove,
   onMove,
@@ -430,6 +436,7 @@ function SearchOptionRow({
   index: number;
   count: number;
   valueFollowsLabel: boolean;
+  supportsMultiFloor: boolean;
   onUpdate: (changes: Partial<SearchOption>) => void;
   onRemove: () => void;
   onMove: (direction: -1 | 1) => void;
@@ -437,7 +444,8 @@ function SearchOptionRow({
   return (
     // <div className="grid gap-2 rounded-2xl bg-background p-3 md:grid-cols-[1fr_1fr_auto_auto] md:items-end">
     <div className={`grid gap-2 rounded-2xl bg-background p-3 md:items-end ${valueFollowsLabel ? "md:grid-cols-[1fr_auto_auto]" : "md:grid-cols-[1fr_1fr_auto_auto]"}`}>  
-      <label className="text-xs text-muted-foreground">
+      <div className="flex items-center gap-3">
+      <label className="min-w-0 flex-1 text-xs text-muted-foreground">
         Label
         <input
           className="field mt-1"
@@ -446,6 +454,8 @@ function SearchOptionRow({
           onChange={(event) => onUpdate(valueFollowsLabel ? { label: event.target.value, value: event.target.value } : { label: event.target.value })}
         />
       </label>
+      {supportsMultiFloor && <label className="flex shrink-0 items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={option.multiFloor ?? false} onChange={(event) => onUpdate({ multiFloor: event.target.checked })} className="h-4 w-4 accent-primary" />Multi floor</label>}
+      </div>
 
       {/* <label className="text-xs text-muted-foreground">
         Filter value

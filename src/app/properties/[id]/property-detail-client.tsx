@@ -59,33 +59,34 @@ function AgentCard({ p, onSubmitEnquiry, onRequestCallback }: { p: Property; onS
   );
 }
 
-export default function PropertyDetailClient({ initialProperty }: { initialProperty: Property }) {  const p = initialProperty.images.length > 0 ? initialProperty : { ...initialProperty, images: ["/images/hero.jpg"] };
+export default function PropertyDetailClient({ initialProperty }: { initialProperty: Property }) {
+  const p = initialProperty.images.length > 0 ? initialProperty : { ...initialProperty, images: ["/images/hero.jpg"] };
   const d = propertyDetails(p);
   const savedFeatures = (p as Property & { details?: { features?: unknown } }).details?.features;
   const featureGroups = Array.isArray(savedFeatures)
     ? savedFeatures.filter((group): group is { heading: string; items: { label: string; value: string }[] } =>
+      Boolean(
+        group &&
+        typeof group === "object" &&
+        "heading" in group &&
+        typeof group.heading === "string" &&
+        "items" in group &&
+        Array.isArray(group.items),
+      ),
+    ).map((group) => ({
+      heading: group.heading,
+      items: group.items.filter((item): item is { label: string; value: string } =>
         Boolean(
-          group &&
-          typeof group === "object" &&
-          "heading" in group &&
-          typeof group.heading === "string" &&
-          "items" in group &&
-          Array.isArray(group.items),
+          item &&
+          typeof item === "object" &&
+          "label" in item &&
+          typeof item.label === "string" &&
+          "value" in item &&
+          typeof item.value === "string" &&
+          (item.label.trim() || item.value.trim()),
         ),
-      ).map((group) => ({
-        heading: group.heading,
-        items: group.items.filter((item): item is { label: string; value: string } =>
-          Boolean(
-            item &&
-            typeof item === "object" &&
-            "label" in item &&
-            typeof item.label === "string" &&
-            "value" in item &&
-            typeof item.value === "string" &&
-            (item.label.trim() || item.value.trim()),
-          ),
-        ),
-      })).filter((group) => group.heading.trim() && group.items.length > 0)
+      ),
+    })).filter((group) => group.heading.trim() && group.items.length > 0)
     : [];
   const inv = (p as { details?: { annualRent?: number; priceGrowth5yr?: number; serviceCharge?: number } }).details;
   const savedRent = inv?.annualRent;
@@ -152,7 +153,8 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
     { icon: BedDouble, label: "Bedrooms", value: p.beds || "—" },
     { icon: Bath, label: "Bathrooms", value: p.baths },
     { icon: Car, label: "Parking", value: d.parking },
-    { icon: Layers, label: "Levels", value: d.floors },
+    { icon: Layers, label: "Levels", value: p.details?.floors?.trim() || d.floors },
+    ...(p.totalFloors != null ? [{ icon: Layers, label: "Total floors", value: p.totalFloors }] : []),
     { icon: Home, label: "Type", value: p.type },
     { icon: Calendar, label: "Completion", value: `${p.year} · ${p.status}` },
     { icon: Sofa, label: "Furnishing", value: d.furnishing },
@@ -246,14 +248,14 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
             </Dialog>
           </aside>
 
-        <div className="mt-10 lg:col-start-1">
-          <div className="min-w-0">
-            <h1 className="display-md"><span className="fancy">{p.title.split(" ")[0]}</span> {p.title.split(" ").slice(1).join(" ")}</h1>
-            <p className="mt-4 text-md text-muted-foreground">{p.short}</p>
-            {/* <button onClick={downloadBrochure} className="mt-6 inline-flex min-h-12 items-center gap-3 rounded-full bg-primary px-7 py-3 text-base font-medium text-primary-foreground transition-colors hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+          <div className="mt-10 lg:col-start-1">
+            <div className="min-w-0">
+              <h1 className="display-md"><span className="fancy">{p.title.split(" ")[0]}</span> {p.title.split(" ").slice(1).join(" ")}</h1>
+              <p className="mt-4 text-md text-muted-foreground">{p.short}</p>
+              {/* <button onClick={downloadBrochure} className="mt-6 inline-flex min-h-12 items-center gap-3 rounded-full bg-primary px-7 py-3 text-base font-medium text-primary-foreground transition-colors hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
               <Download className="h-5 w-5" /> Download brochure
             </button> */}
-            {/* {p.investment && (
+              {/* {p.investment && (
               <div className="mt-8 flex flex-wrap items-center gap-6 rounded-[2rem] bg-primary p-6 text-primary-foreground md:p-8">
                 <p className="display-md">{p.investment.yield}%</p>
                 <div>
@@ -263,166 +265,311 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
               </div>
             )} */}
 
-            <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-              {facts.map((f) => (
-                <div key={f.label} className="rounded-[1.5rem] bg-primary/[0.06] p-5" data-reveal>
-                  <f.icon className="h-6 w-6 text-primary" />
-                  <p className="mt-5 text-lg font-medium">{f.value}</p>
-                  <p className="text-sm text-muted-foreground">{f.label}</p>
-                </div>
-              ))}
-            </div>
-
-            <Block title="Overview" level={2}>
-              <p className="text-lg leading-relaxed text-muted-foreground">{p.description}</p>
-              <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-                Built by {d.developer} and completed to {p.status === "Ready" ? "move-in condition" : `handover in ${p.year}`}, the home faces {d.facing.toLowerCase()} for balanced daylight through the day. It comes {d.furnishing.toLowerCase()}, with {d.parking} covered parking spaces and a verified title deed ({d.deed}).
-              </p>
-
-            <Block title="Space & layout" level={3}>
-              <table className="w-full border-collapse text-left text-sm sm:text-base">
-                <tbody>
-                  {d.rooms.map(([r, v], i) => (
-                    <tr key={`${r}-${i}`} className="border-b border-border last:border-b-0">
-                      <th scope="row" className="w-1/2 py-4 pr-4 font-normal text-muted-foreground">{r}</th>
-                      <td className="py-4 pl-4 font-medium text-foreground">{v}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {featureGroups.length > 0 && (
-                <div className="mt-10 space-y-8">
-                  {featureGroups.map((group, groupIndex) => (
-                    <div key={`${group.heading}-${groupIndex}`}>
-                      <h4 className="border-b border-border pb-3 text-lg font-medium">{group.heading}</h4>
-                      <table className="w-full border-collapse text-left text-sm sm:text-base">
-                        <tbody>
-                          {group.items.map((item, itemIndex) => (
-                            <tr key={`${item.label}-${itemIndex}`} className="border-b border-border last:border-b-0">
-                              <th scope="row" className="w-1/2 py-4 pr-4 font-normal text-muted-foreground">{item.label}</th>
-                              <td className="py-4 pl-4 font-medium text-foreground">{item.value}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Block>
-
-            {p.investment && (
-              <Block title="Investment snapshot" level={3}>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                  {[
-                    ["Est. annual rent", formatSAR(annualRent)],
-                    ["Gross yield", `${p.investment!.yield}%`],
-                    typeof inv?.priceGrowth5yr === "number" ? ["5-yr price growth", `${inv.priceGrowth5yr > 0 ? "+" : ""}${inv.priceGrowth5yr}%`] : null,
-                    inv?.serviceCharge && inv.serviceCharge > 0 ? ["Service charge", `${formatSAR(inv.serviceCharge)}/yr`] : null,
-                  ].filter((c): c is string[] => c !== null).map(([k, v]) => (
-                    <div key={k} className="rounded-[1.75rem] bg-ink p-6 text-ink-foreground">
-                      <p className="text-2xl font-medium tracking-tight">{v}</p>
-                      <p className="mt-2 text-sm opacity-70">{k}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 rounded-[2rem] bg-cream p-6">
-                  <p className="text-lg font-medium">{p.district} price trend (SAR/m²)</p>
-                  <div className="mt-6 flex h-40 items-end gap-3">
-                    {[0.72, 0.76, 0.81, 0.85, 0.9, 0.95, 1].map((h, i) => (
-                      <div key={i} className="flex flex-1 flex-col items-center gap-2">
-                        <div className="w-full rounded-t-xl bg-primary" style={{ height: `${h * 100}%`, opacity: 0.45 + h * 0.55 }} />
-                        <span className="text-xs text-muted-foreground">{2020 + i}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </Block>
-            )}
-
-            <Block title="Documents & compliance" level={3}>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {[["Title deed", d.deed], ["REGA advertising licence", `AD-${7100 + p.id.length * 37}`], ["Building permit", `BP-${p.year}-${400 + p.id.length}`], ["Escrow account", p.status === "Off-plan" ? "Wafi-registered" : "Not required"]].map(([k, v]) => (
-                  <div key={k} className="flex items-center justify-between gap-4 rounded-2xl bg-primary/[0.06] px-5 py-4">
-                    <span className="flex items-center gap-3"><FileCheck2 className="h-5 w-5 text-primary" />{k}</span><span className="font-medium">{v}</span>
+              <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+                {facts.map((f) => (
+                  <div key={f.label} className="rounded-[1.5rem] bg-primary/[0.06] p-5" data-reveal>
+                    <f.icon className="h-6 w-6 text-primary" />
+                    <p className="mt-5 text-lg font-medium">{f.value}</p>
+                    <p className="text-sm text-muted-foreground">{f.label}</p>
                   </div>
                 ))}
               </div>
-            </Block>
 
-            <Block title="Amenities" level={3}>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {p.amenities.map((value, index) => {
-                  const amenity = normalizeAmenity(value);
-                  return <li key={`${amenity.name}-${index}`} className="flex items-center gap-3 rounded-2xl bg-cream px-5 py-4 text-lg"><DynamicIcon name={amenity.icon as IconName} className="h-5 w-5 shrink-0 text-primary" />{amenity.name}</li>;
-                })}
-              </ul>
-            </Block>
+              <Block title="Overview" level={2}>
+                <p className="text-lg leading-relaxed text-muted-foreground">{p.description}</p>
+                <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+                  Built by {d.developer} and completed to {p.status === "Ready" ? "move-in condition" : `handover in ${p.year}`}, the home faces {d.facing.toLowerCase()} for balanced daylight through the day. It comes {d.furnishing.toLowerCase()}, with {d.parking} covered parking spaces and a verified title deed ({d.deed}).
+                </p>
 
-            {/* <Block title="Property plan" >
-              <div className="rounded-[2rem] bg-primary p-6 text-primary-foreground">
-                <p className="text-lg opacity-80">Typical purchase structure</p>
-                <p className="mt-2 text-sm opacity-75">Estimated downpayment: <span className="font-semibold text-white">{formatSAR(p.price * (p.status === "Off-plan" ? 0.1 : 0.2))}</span></p>
-                <div className="mt-4 space-y-3">
-                  {d.plan.filter(([k]) => k && k.toLowerCase() !== "bank financing").map(([k, v]) => (
-                    <div key={k} className="flex items-center justify-between rounded-2xl bg-primary-foreground/10 px-5 py-4">
-                      <span>{k}</span><span className="text-2xl font-medium">{v}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Block> */}
+                {(() => {
+                  const plan = (p.details?.plan ?? []).filter(([label, value]) => label.trim() && value.trim());
+                  const stages = plan.map(([label, value]) => {
+                    const parsed = Number.parseFloat(value.replace(/,/g, ""));
+                    const percentage = Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+                    return { label, value, percentage };
+                  });
+                  const totalPercentage = stages.reduce((total, stage) => total + stage.percentage, 0);
+                  const downPayment = stages.find(({ label }) => /down payment/i.test(label));
+                  const paymentPlanAvailable = stages.length > 0 || Boolean(p.years);
 
-            <Block title="Location" level={3}>
-              <div className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
-                <div className="relative h-[380px] overflow-hidden rounded-[2rem] bg-cream">
-                  <iframe
-                    title={`Map of ${p.district}, ${p.city}`}
-                    src={`https://maps.google.com/maps?q=${d.lat},${d.lng}&z=14&output=embed`}
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    className="h-full w-full grayscale-[35%]"
-                  />
-                </div>
-                <div className="rounded-[2rem] bg-primary/[0.06] p-6">
-                  <p className="flex items-center gap-2 text-lg font-medium"><MapPin className="h-5 w-5 text-primary" />{p.district}, {p.city}</p>
-                  <ul className="mt-4">
-                    {d.nearby.map(([k, v]) => (
-                      <li key={k} className="flex items-center justify-between py-2.5 text-base">
-                        <span className="text-muted-foreground">{k}</span><span className="font-medium text-primary">{v}</span>
-                      </li>
-                    ))}
+                  return paymentPlanAvailable ? (
+                    <Block title="Payment plan" level={3}>
+                      <div className="rounded-2xl bg-cream p-4 sm:p-5">
+                        {p.years ? <h4 className="text-xl font-semibold text-primary">{p.years}-Year Payment Plan</h4> : null}
+                        <div className="mt-3 grid gap-4 grid-cols-2 sm:grid-cols-2">
+                          <div>
+                            <p className="text-sm text-muted-foreground">Property price</p>
+                            <p className="text-2xl font-semibold text-primary">{formatSAR(p.price)}</p>
+                          </div>
+                          {downPayment ? (
+                            <div>
+                              <p className="text-sm text-muted-foreground">Initial down payment</p>
+                              <p className="text-2xl font-semibold text-primary">
+                                {formatSAR((p.price * downPayment.percentage) / 100)}
+                              </p>
+                            </div>
+                          ) : null}
+                        </div>
+                        {totalPercentage > 0 ? (
+                          <div
+                            className="mt-3 flex h-3 overflow-hidden rounded-full bg-[#DDD6C6]"
+                            role="img"
+                            aria-label={`Payment distribution totaling ${totalPercentage}%`}
+                          >
+                            {stages.filter((stage) => stage.percentage > 0).map((stage, index) => (
+                              <span
+                                key={`${stage.label}-${index}`}
+                                className={index === 0 ? "bg-primary" : index % 2 ? "bg-primary/55" : "bg-[#C7A96B]"}
+                                style={{ width: `${(stage.percentage / totalPercentage) * 100}%` }}
+                              />
+                            ))}
+                          </div>
+                        ) : null}
+                        <div className="mt-3 grid gap-4 grid-cols-2 md:grid-cols-3">
+                          {stages.map(({ label, value, percentage }, index) => (
+                            <div key={`${label}-${index}`}>
+                              <p className="font-semibold text-primary">{value}</p>
+                              <p className="text-sm font-medium">{label}</p>
+                              {percentage > 0 ? (
+                                <p className="text-xs text-muted-foreground">
+                                  {formatSAR((p.price * percentage) / 100)}
+                                </p>
+                              ) : null}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </Block>
+                  ) : null;
+                })()}
+
+                <Block title="Amenities" level={3}>
+                  <ul className="grid gap-3 sm:grid-cols-2">
+                    {p.amenities.map((value, index) => {
+                      const amenity = normalizeAmenity(value);
+                      return <li key={`${amenity.name}-${index}`} className="flex items-center gap-3 rounded-2xl bg-cream px-5 py-4 text-lg"><DynamicIcon name={amenity.icon as IconName} className="h-5 w-5 shrink-0 text-primary" />{amenity.name}</li>;
+                    })}
                   </ul>
-                </div>
-              </div>
-            </Block>
+                </Block>
 
-            </Block>
+                <Block title="Location" level={3}>
+                  <div className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
+                    <div className="relative h-[380px] overflow-hidden rounded-[2rem] bg-cream">
+                      <iframe
+                        title={`Map of ${p.district}, ${p.city}`}
+                        src={`https://maps.google.com/maps?q=${d.lat},${d.lng}&z=14&output=embed`}
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                        className="h-full w-full grayscale-[35%]"
+                      />
+                    </div>
+                    <div className="rounded-[2rem] bg-primary/[0.06] p-6">
+                      <p className="flex items-center gap-2 text-lg font-medium"><MapPin className="h-5 w-5 text-primary" />{p.district}, {p.city}</p>
+                      <ul className="mt-4">
+                        {d.nearby.map(([k, v]) => (
+                          <li key={k} className="flex items-center justify-between py-2.5 text-base">
+                            <span className="text-muted-foreground">{k}</span><span className="font-medium text-primary">{v}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </Block>
+
+                {(p.details?.floorPlans?.length || p.details?.rooms?.length || p.details?.bathrooms?.length) ? (
+                <Block title="Floor plan" level={3}>
+                  <FloorPlanDisplay
+                    plans={p.details?.floorPlans ?? []}
+                    rooms={p.details?.rooms ?? []}
+                    bathrooms={p.details?.bathrooms ?? []}
+                  />
+                  {featureGroups.length > 0 && (
+                    <div className="mt-10 space-y-8">
+                      {featureGroups.map((group, groupIndex) => (
+                        <div key={`${group.heading}-${groupIndex}`}>
+                          <h4 className="border-b border-border pb-3 text-lg font-medium">{group.heading}</h4>
+                          <table className="w-full border-collapse text-left text-sm sm:text-base">
+                            <tbody>
+                              {group.items.map((item, itemIndex) => (
+                                <tr key={`${item.label}-${itemIndex}`} className="border-b border-border last:border-b-0">
+                                  <th scope="row" className="w-1/2 py-4 pr-4 font-normal text-muted-foreground">{item.label}</th>
+                                  <td className="py-4 pl-4 font-medium text-foreground">{item.value}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Block>
+                ) : null}
+
+                {p.investment && (
+                  <Block title="Investment snapshot" level={3}>
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                      {[
+                        ["Est. annual rent", formatSAR(annualRent)],
+                        ["Gross yield", `${p.investment!.yield}%`],
+                        typeof inv?.priceGrowth5yr === "number" ? ["5-yr price growth", `${inv.priceGrowth5yr > 0 ? "+" : ""}${inv.priceGrowth5yr}%`] : null,
+                        inv?.serviceCharge && inv.serviceCharge > 0 ? ["Service charge", `${formatSAR(inv.serviceCharge)}/yr`] : null,
+                      ].filter((c): c is string[] => c !== null).map(([k, v]) => (
+                        <div key={k} className="rounded-[1.75rem] bg-ink p-6 text-ink-foreground">
+                          <p className="text-2xl font-medium tracking-tight">{v}</p>
+                          <p className="mt-2 text-sm opacity-70">{k}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-4 rounded-[2rem] bg-cream p-6">
+                      <p className="text-lg font-medium">{p.district} price trend (SAR/m²)</p>
+                      <div className="mt-6 flex h-40 items-end gap-3">
+                        {[0.72, 0.76, 0.81, 0.85, 0.9, 0.95, 1].map((h, i) => (
+                          <div key={i} className="flex flex-1 flex-col items-center gap-2">
+                            <div className="w-full rounded-t-xl bg-primary" style={{ height: `${h * 100}%`, opacity: 0.45 + h * 0.55 }} />
+                            <span className="text-xs text-muted-foreground">{2020 + i}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </Block>
+                )}
+
+                <Block title="Documents & compliance" level={3}>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {[["Title deed", d.deed], ["REGA advertising licence", `AD-${7100 + p.id.length * 37}`], ["Building permit", `BP-${p.year}-${400 + p.id.length}`], ["Escrow account", p.status === "Off-plan" ? "Wafi-registered" : "Not required"]].map(([k, v]) => (
+                      <div key={k} className="flex items-center justify-between gap-4 rounded-2xl bg-primary/[0.06] px-5 py-4">
+                        <span className="flex items-center gap-3"><FileCheck2 className="h-5 w-5 text-primary" />{k}</span><span className="font-medium">{v}</span>
+                      </div>
+                    ))}
+                  </div>
+                </Block>
+
+                {/* <Block title="Property plan" >
+                  <div className="rounded-[2rem] bg-primary p-6 text-primary-foreground">
+                    <p className="text-lg opacity-80">Typical purchase structure</p>
+                    <p className="mt-2 text-sm opacity-75">Estimated downpayment: <span className="font-semibold text-white">{formatSAR(p.price * (p.status === "Off-plan" ? 0.1 : 0.2))}</span></p>
+                    <div className="mt-4 space-y-3">
+                      {d.plan.filter(([k]) => k && k.toLowerCase() !== "bank financing").map(([k, v]) => (
+                        <div key={k} className="flex items-center justify-between rounded-2xl bg-primary-foreground/10 px-5 py-4">
+                          <span>{k}</span><span className="text-2xl font-medium">{v}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </Block> */}
+
+              </Block>
+
+            </div>
 
           </div>
 
-        </div>
-
-        <section className="mt-28 lg:col-start-1">
-          <h2 className="display-lg"><span className="fancy">Similar</span> homes</h2>
-          <div className="mt-14 grid gap-x-8 gap-y-16 md:grid-cols-2 lg:grid-cols-3">
-            {related.filter((x) => x.id !== p.id).slice(0, 3).map((x) => <PropertyCard key={x.id} p={x} />)}
-          </div>
-        </section>
+          <section className="mt-28 lg:col-start-1">
+            <h2 className="display-lg"><span className="fancy">Similar</span> homes</h2>
+            <div className="mt-14 grid gap-x-8 gap-y-16 md:grid-cols-2 lg:grid-cols-3">
+              {related.filter((x) => x.id !== p.id).slice(0, 3).map((x) => <PropertyCard key={x.id} p={x} />)}
+            </div>
+          </section>
         </div>
       </div>
     </main>
   );
 }
 
+function FloorPlanDisplay({
+  plans,
+  rooms,
+  bathrooms,
+}: {
+  plans: NonNullable<NonNullable<Property["details"]>["floorPlans"]>;
+  rooms: [string, string][];
+  bathrooms: [string, string][];
+}) {
+  const [activeFloor, setActiveFloor] = useState<(typeof plans)[number] | null>(null);
+  const visibleRooms = (activeFloor?.rooms ?? rooms).filter(([name, size]) => name.trim() || size.trim());
+  const visibleBathrooms = (activeFloor?.bathrooms ?? bathrooms).filter(([name, size]) => name.trim() || size.trim());
+
+  return (
+    <>
+      {plans.length > 0 ? (
+        <div className="divide-y divide-border border-y border-border">
+          {plans.map((plan) => {
+            const floorRooms = plan.rooms.filter(([name, size]) => name.trim() || size.trim());
+            const floorBathrooms = plan.bathrooms.filter(([name, size]) => name.trim() || size.trim());
+            return (
+              <div key={plan.floor} className="grid gap-4 py-4 sm:grid-cols-[150px_140px_minmax(0,1fr)_minmax(0,1fr)] sm:items-start sm:gap-5">
+                <button type="button" disabled={!plan.image} onClick={() => setActiveFloor(plan)} className="group relative h-28 w-full bg-transparent text-left disabled:cursor-default sm:h-24" aria-label={plan.image ? `Open floor ${plan.floor} plan` : `No image for floor ${plan.floor}`}>
+                  {plan.image ? (
+                    <img src={plan.image} alt={`Floor ${plan.floor} plan preview`} className="h-full w-full rounded-xl object-cover object-center transition-transform duration-200 group-hover:scale-[1.03]" />
+                  ) : <span className="flex h-full items-center justify-center text-sm text-muted-foreground">No image</span>}
+                </button>
+                <div className="sm:pt-1">
+                  <h4 className="font-semibold">Floor {plan.floor}</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">{floorRooms.length} room{floorRooms.length === 1 ? "" : "s"} · {floorBathrooms.length} bathroom{floorBathrooms.length === 1 ? "" : "s"}</p>
+                  {plan.image && <button type="button" onClick={() => setActiveFloor(plan)} className="mt-2 text-xs font-medium text-primary hover:underline">View floor plan</button>}
+                </div>
+                <FloorPlanRows title="Rooms" rows={floorRooms} empty="No rooms added" />
+                <FloorPlanRows title="Bathrooms" rows={floorBathrooms} empty="No bathrooms added" />
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="grid gap-8 sm:grid-cols-2">
+          <FloorPlanRows title="Rooms" rows={rooms.filter(([name, size]) => name.trim() || size.trim())} empty="No room details added" />
+          <FloorPlanRows title="Bathrooms" rows={bathrooms.filter(([name, size]) => name.trim() || size.trim())} empty="No bathroom details added" />
+        </div>
+      )}
+
+      <Dialog open={activeFloor !== null} onOpenChange={(open) => { if (!open) setActiveFloor(null); }}>
+        <DialogContent className="h-[84dvh] w-[90vw] max-w-[1200px] gap-0 overflow-hidden rounded-2xl border-0 p-0 sm:rounded-2xl [&>button]:z-10 [&>button]:right-4 [&>button]:top-4 [&>button]:rounded-full [&>button]:bg-white [&>button]:p-2 [&>button]:text-foreground [&>button]:opacity-100 [&>button]:hover:bg-cream">
+          {activeFloor && (
+            <div className="grid h-full min-h-0 md:grid-cols-[300px_minmax(0,1fr)]">
+              <aside className="order-2 overflow-y-auto bg-background p-5 sm:p-6 md:order-1">
+                <DialogHeader className="text-left">
+                  <DialogTitle className="text-2xl">Floor {activeFloor.floor}</DialogTitle>
+                  <DialogDescription>Room and bathroom details for this floor.</DialogDescription>
+                </DialogHeader>
+                <div className="mt-7 space-y-7">
+                  <FloorPlanRows title="Rooms" rows={visibleRooms} empty="No rooms added" />
+                  <FloorPlanRows title="Bathrooms" rows={visibleBathrooms} empty="No bathrooms added" />
+                </div>
+              </aside>
+              <div className="order-1 flex min-h-0 items-center justify-center overflow-hidden bg-[#F5F3EE] p-0 md:order-2">
+                <img src={activeFloor.image} alt={`Floor ${activeFloor.floor} plan full view`} className="h-full w-full object-cover" />
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function FloorPlanRows({ title, rows, empty }: { title: string; rows: [string, string][]; empty: string }) {
+  return (
+    <div className="min-w-0">
+      <h4 className="mb-1 border-b border-border pb-2 text-sm font-semibold uppercase tracking-wide">{title}</h4>
+      {rows.length ? (
+        <ul className="divide-y divide-border/70">
+          {rows.map(([name, size], index) => (
+            <li key={`${name}-${index}`} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <span className="truncate">{name || `${title.slice(0, -1)} ${index + 1}`}</span>
+              {size && <span className="shrink-0 text-muted-foreground">{size} m²</span>}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="py-2 text-sm text-muted-foreground">{empty}</p>}
+    </div>
+  );
+}
+
 function PaymentSummary({ p, className = "" }: { p: Property; className?: string }) {
   const details = p.details;
   const plan = details?.plan?.filter(([label, value]) => label.trim() && value.trim()) ?? [];
-  const downPayment =
-    plan.find(([label]) => /down payment/i.test(label))?.[1] ??
-    plan.find(([, value]) => /%/.test(value))?.[1] ??
-    `${p.status === "Off-plan" ? 10 : 20}%`;
+  const downPayment = plan.find(([label]) => /down payment/i.test(label))?.[1];
   const years = p.years ? `${p.years} years` : "";
+  if (!downPayment && !years) return null;
   return (
     <div className={`mt-3 flex min-h-11 items-center justify-between rounded-md bg-[#E1DDD3] px-15 py-2 text-center text-sm font-semibold text-foreground ${className}`}>
       <span>{downPayment} Down Payment</span>

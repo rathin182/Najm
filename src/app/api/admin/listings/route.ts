@@ -12,6 +12,12 @@ const featureGroup = z.object({
     .array(z.object({ label: z.string().trim().max(120), value: z.string().trim().max(300) }))
     .max(100),
 });
+const floorPlan = z.object({
+  floor: z.number().int().positive(),
+  image: z.string().max(2000),
+  rooms: z.array(pair).max(100),
+  bathrooms: z.array(pair).max(100),
+});
 const propertySchema = z
   .object({
     id: z.string().min(1).max(200),
@@ -57,6 +63,7 @@ const propertySchema = z
       .object({
         plot: z.number().nonnegative(),
         floors: z.string().max(100),
+        totalFloors: z.union([z.number().int().positive(), z.literal("")]).optional(),
         parking: z.number().nonnegative(),
         furnishing: z.string().max(80),
         facing: z.string().max(80),
@@ -70,7 +77,8 @@ const propertySchema = z
         state: z.enum(["Sale", "Rent"]),
         rooms: z.array(pair),
         nearby: z.array(pair),
-        plan: z.array(pair),
+        plan: z.array(pair).max(20),
+        floorPlans: z.array(floorPlan).max(100).optional(),
         features: z.array(featureGroup).max(100),
         agentName: z.string().max(200),
         agentPhone: z.string().max(80),
@@ -294,6 +302,7 @@ export async function POST(request: Request) {
     bathrooms: p.baths,
     furnished: p.details?.furnishing.toLowerCase().includes("furnished") ?? false,
     floors: Number.parseInt(p.details?.floors ?? "", 10) || null,
+    totalFloors: p.details?.totalFloors ? Number(p.details.totalFloors) : null,
     yearBuilt: p.year,
     years: p.years ?? null,
     areaSqm: Math.round(p.area),

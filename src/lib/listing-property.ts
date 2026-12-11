@@ -32,6 +32,7 @@ export function listingToProperty(listing: ListingWithMedia): AdminProperty {
     district: listing.locality ?? "",
     type: (listing.propertyType ??
       (listing.category === "COMMERCIAL" ? "Commercial" : "Villa")) as Property["type"],
+    totalFloors: listing.totalFloors,
     price: Number(listing.price),
     area: listing.areaSqm ?? (listing.areaSqft ? Math.round(listing.areaSqft * 0.092903) : 0),
     beds: listing.bedrooms ?? 0,

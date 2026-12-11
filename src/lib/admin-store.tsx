@@ -39,9 +39,11 @@ export type Contact = {
 export type Staff = { id: string; name: string; email: string; role: Role; active: boolean };
 export type Pair = [string, string];
 export type FeatureGroup = { heading: string; items: { label: string; value: string }[] };
+export type PropertyFloorPlan = { floor: number; image: string; rooms: Pair[]; bathrooms: Pair[] };
 export type PropertyExtra = {
   plot: number;
   floors: string;
+  totalFloors: number | "";
   parking: number;
   furnishing: string;
   facing: string;
@@ -55,7 +57,9 @@ export type PropertyExtra = {
   state: "Sale" | "Rent";
   rooms: Pair[];
   nearby: Pair[];
+  /** Optional payment milestones; stored inside Listing.details JSON. */
   plan: Pair[];
+  floorPlans?: PropertyFloorPlan[];
   features: FeatureGroup[];
   agentName: string;
   agentPhone: string;
@@ -69,6 +73,7 @@ export type PropertyExtra = {
   priceGrowth5yr?: number;
 };
 export type AdminProperty = Property & {
+  totalFloors?: number | null;
   featuredPlacement: "PROPERTIES" | "PROJECTS";
   views: number;
   published: boolean;

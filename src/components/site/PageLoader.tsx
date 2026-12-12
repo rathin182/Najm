@@ -261,7 +261,7 @@ const WORDS = ['house', 'apartment', 'villa'];
 /* ───────────────────────────── styles ───────────────────────────── */
 
 const CSS = `
-.pl{--pl-paper:#f7f1e5;--pl-ink:#195b3b;--pl-accent:#b99352;--pl-guide:#d8dfd5;position:fixed;inset:0;z-index:110;overflow:hidden}
+.pl{--pl-paper:#ffffff;--pl-ink:#111111;--pl-accent:#111111;--pl-guide:#d4d4d4;position:fixed;inset:0;z-index:110;overflow:hidden}
 .pl-stripe{position:absolute;top:0;bottom:0;width:calc(25% + 1px);background:var(--pl-paper);transform:translateY(105%);will-change:transform}
 .pl-stripe::before,.pl-stripe::after{content:"";position:absolute;left:0;right:0;height:28px}
 .pl-stripe::before{bottom:100%;background:linear-gradient(to top,rgba(10,20,45,.14),transparent)}

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { WhatsappLogo, WhatsappLogoIcon } from "@phosphor-icons/react";
 import { ChevronDown, Menu, Phone, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { DEFAULT_CONTACT_SETTINGS, type ContactOffice } from "@/lib/contact-settings";
@@ -51,7 +52,8 @@ export function Nav() {
   const [open, setOpen] = useState(false);
   const [advisorOpen, setAdvisorOpen] = useState(false);
   const [internationalOpen, setInternationalOpen] = useState(false);
-  const [countries, setCountries] = useState<string[]>([]);
+  const [countries, setCountries] = useState<{ name: string; cities: string[] }[]>([]);
+  const [activeInternationalCountry, setActiveInternationalCountry] = useState("");
   const [scrolled, setScrolled] = useState(() => pathname !== "/");
   const contactData = useFooterData();
   useEffect(() => {
@@ -62,15 +64,23 @@ export function Nav() {
   }, [pathname]);
   useEffect(() => {
     let active = true;
-    fetch("/api/destinations", { cache: "no-store" })
-      .then((response) =>
-        response.ok ? (response.json() as Promise<{ name?: string }[]>) : Promise.reject(),
-      )
-      .then((items) => {
-        if (active)
-          setCountries([
-            ...new Set(items.map((item) => item.name).filter((name): name is string => !!name)),
-          ]);
+    fetch("/api/home-search-options", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() as Promise<{
+        quickFilters?: {
+          countries?: { value: string; label: string }[];
+          citiesByCountry?: Record<string, { value: string; label: string }[]>;
+        };
+      }> : Promise.reject())
+      .then((options) => {
+        if (active) {
+          const countryOptions = options.quickFilters?.countries ?? [];
+          const citiesByCountry = options.quickFilters?.citiesByCountry ?? {};
+          setCountries(countryOptions.map(({ label, value }) => ({
+            name: label,
+            cities: (citiesByCountry[value] ?? []).map((city) => city.label),
+          })));
+          setActiveInternationalCountry(countryOptions[0]?.label ?? "");
+        }
       })
       .catch(() => {
         if (active) setCountries([]);
@@ -161,21 +171,47 @@ export function Nav() {
               />
             </button>
             {internationalOpen && (
-              <div className="absolute left-0 top-full z-[70] min-w-52 rounded-xl border border-border/70 bg-background p-2 shadow-xl">
+              <div className="absolute left-0 top-full z-[70] min-w-52 origin-top-left animate-in fade-in-0 slide-in-from-top-1 duration-400 ease-out motion-reduce:animate-none rounded-xl border border-border/70 bg-background p-2 shadow-xl">
                 {countries.length ? (
-                  countries.map((country) => (
-                    <Link
-                      key={country}
-                      href={`/properties?city=${encodeURIComponent(country)}`}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        navigateWithLoader(`/properties?city=${encodeURIComponent(country)}`);
-                      }}
-                      className="block rounded-lg px-3 py-2 text-sm hover:bg-cream"
-                    >
-                      {country}
-                    </Link>
-                  ))
+                  <div className="grid w-[30rem] grid-cols-2 gap-2">
+                    <div className="border-r border-border/70 pr-2">
+                      {countries.map((country) => (
+                        <Link
+                          key={country.name}
+                          href={`/properties?country=${encodeURIComponent(country.name)}`}
+                          onMouseEnter={() => setActiveInternationalCountry(country.name)}
+                          onFocus={() => setActiveInternationalCountry(country.name)}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            navigateWithLoader(`/properties?country=${encodeURIComponent(country.name)}`);
+                          }}
+                          className={`block rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-cream ${activeInternationalCountry === country.name ? "bg-cream font-medium text-primary" : ""}`}
+                        >
+                          {country.name}
+                        </Link>
+                      ))}
+                    </div>
+                    <div className="pl-1">
+                      <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{activeInternationalCountry || "Cities"}</p>
+                      {countries.find((country) => country.name === activeInternationalCountry)?.cities.length ? (
+                        countries.find((country) => country.name === activeInternationalCountry)!.cities.map((city) => (
+                          <Link
+                            key={city}
+                            href={`/properties?country=${encodeURIComponent(activeInternationalCountry)}&city=${encodeURIComponent(city)}`}
+                            onClick={(event) => {
+                              event.preventDefault();
+                              navigateWithLoader(`/properties?country=${encodeURIComponent(activeInternationalCountry)}&city=${encodeURIComponent(city)}`);
+                            }}
+                            className="block rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-cream"
+                          >
+                            {city}
+                          </Link>
+                        ))
+                      ) : (
+                        <p className="px-3 py-2 text-sm text-muted-foreground">No cities listed</p>
+                      )}
+                    </div>
+                  </div>
                 ) : (
                   <p className="px-3 py-2 text-sm text-muted-foreground">No active countries</p>
                 )}
@@ -242,7 +278,7 @@ export function Nav() {
               />
             </button>
             {advisorOpen && (
-              <div className="absolute right-0 top-full z-[70] w-72 rounded-xl border border-border/70 bg-background p-2 shadow-xl">
+              <div className="absolute right-0 top-full z-[70] w-72 origin-top-right animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-200 ease-out motion-reduce:animate-none rounded-xl border border-border/70 bg-background p-2 shadow-xl">
                 {whatsapp && (
                   <a
                     href={whatsappHref}
@@ -251,7 +287,7 @@ export function Nav() {
                     className="flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-cream"
                   >
                     <span className="grid h-9 w-9 place-items-center rounded-lg bg-cream text-primary">
-                      ◉
+                      <WhatsappLogoIcon size={20} weight="regular" aria-hidden="true" />
                     </span>
                     <span className="flex-1">
                       <strong className="block text-sm">WhatsApp</strong>
@@ -323,7 +359,7 @@ export function Nav() {
               aria-label="Chat on WhatsApp"
               className="rounded-lg p-2 text-primary hover:bg-cream"
             >
-              ◉
+              <WhatsappLogo size={22} weight="regular" aria-hidden="true" />
             </a>
           )}
           {phone && (
@@ -390,17 +426,33 @@ export function Nav() {
           {internationalOpen &&
             (countries.length ? (
               countries.map((country) => (
-                <Link
-                  key={country}
-                  className="pl-4 text-sm"
-                  href={`/properties?city=${encodeURIComponent(country)}`}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    navigateWithLoader(`/properties?city=${encodeURIComponent(country)}`);
-                  }}
-                >
-                  {country}
-                </Link>
+                <div key={country.name} className="pl-3">
+                  <Link
+                    className="block py-2 text-sm font-medium"
+                    href={`/properties?country=${encodeURIComponent(country.name)}`}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      navigateWithLoader(`/properties?country=${encodeURIComponent(country.name)}`);
+                    }}
+                  >
+                    {country.name}
+                  </Link>
+                  <div className="flex flex-wrap gap-x-4 gap-y-2 border-l border-border pl-3 pb-2">
+                    {country.cities.map((city) => (
+                      <Link
+                        key={city}
+                        className="text-sm text-muted-foreground hover:text-primary"
+                        href={`/properties?country=${encodeURIComponent(country.name)}&city=${encodeURIComponent(city)}`}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          navigateWithLoader(`/properties?country=${encodeURIComponent(country.name)}&city=${encodeURIComponent(city)}`);
+                        }}
+                      >
+                        {city}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
               ))
             ) : (
               <span className="pl-4 text-sm text-muted-foreground">No active countries</span>

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { PageLoader } from "@/components/site/PageLoader";
 let resolveIntro: () => void = () => {};
 export const introDone: Promise<void> =
   typeof window === "undefined" ? Promise.resolve() : new Promise<void>((r) => (resolveIntro = r));
@@ -26,7 +27,6 @@ export function PageTransition() {
   const pathname = usePathname();
   const routeAtLoad = useRef(pathname);
   const root = useRef<HTMLDivElement>(null);
-  const routeRoot = useRef<HTMLDivElement>(null);
   const [label, setLabel] = useState("Najm");
   const [count, setCount] = useState(0);
   const [intro, setIntro] = useState(true);
@@ -125,7 +125,6 @@ export function PageTransition() {
   useEffect(() => {
     const onRouteLoading = () => {
       routeLoadingRef.current = true;
-      routeRoot.current?.getAnimations().forEach((animation) => animation.cancel());
       setRouteLoading(true);
     };
     window.addEventListener("najm:route-loading", onRouteLoading);
@@ -143,17 +142,7 @@ export function PageTransition() {
         </div>
       </div>
     </div>
-    {routeLoading && (
-      <div
-        ref={routeRoot}
-        role="status"
-        aria-live="polite"
-        className="fixed inset-0 z-[110] flex flex-col items-center justify-center gap-5 bg-background/35 text-ink backdrop-blur-xl"
-      >
-        <span className="route-loader" aria-hidden="true" />
-        <p className="fancy text-4xl">Loading</p>
-      </div>
-    )}
+    <PageLoader loading={routeLoading} minDuration={1.2} />
     </>
   );
 }

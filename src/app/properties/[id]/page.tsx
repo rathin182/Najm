@@ -16,7 +16,12 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
     try {
       listing = await prisma.listing.findFirst({
         where: { slug, status: "LIVE" },
-        include: { media: { orderBy: { position: "asc" } }, agent: true, project: { select: { name: true } } },
+        include: {
+          media: { orderBy: { position: "asc" } },
+          agent: true,
+          project: { select: { name: true } },
+          location: { select: { id: true, name: true, countryId: true, cityId: true, country: { select: { name: true } } } },
+        },
       });
     } catch (error) {
       // Older deployed databases may not have the Agent.role migration yet.
@@ -36,7 +41,10 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
 
       listing = await prisma.listing.findFirst({
         where: { slug, status: "LIVE" },
-        include: { media: { orderBy: { position: "asc" } } },
+        include: {
+          media: { orderBy: { position: "asc" } },
+          location: { select: { id: true, name: true, countryId: true, cityId: true, country: { select: { name: true } } } },
+        },
       });
     }
     if (listing) property = listingToProperty(listing);

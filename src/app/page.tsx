@@ -442,7 +442,7 @@ function Home() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute right-5 top-0 text-8xl font-bold leading-none text-white/20 sm:text-9xl"
+                    className="pointer-events-none absolute right-5 top-0 text-9xl font-bold leading-none text-white/20 sm:text-9xl"
                   >
                     {String(index + 1).padStart(2, "0")}
                   </span>

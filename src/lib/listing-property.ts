@@ -7,7 +7,13 @@ type ListingWithMedia = Listing & {
   media: ListingMedia[];
   agent?: Agent | null;
   project?: { name: string } | null;
-  location?: { id: string; countryId: string | null; cityId: string | null } | null;
+  location?: {
+    id: string;
+    name: string;
+    countryId: string | null;
+    cityId: string | null;
+    country?: { name: string } | null;
+  } | null;
 };
 
 export function listingToProperty(listing: ListingWithMedia): AdminProperty {
@@ -22,6 +28,8 @@ export function listingToProperty(listing: ListingWithMedia): AdminProperty {
     id: listing.slug,
     title: listing.title,
     city: listing.city,
+    ...(listing.location?.country?.name ? { country: listing.location.country.name } : {}),
+    ...(listing.location?.name ? { locationName: listing.location.name } : {}),
     currencyCode: listing.currencyCode || "SAR",
     ...(listing.locationId ? { locationId: listing.locationId } : {}),
     ...(listing.location?.countryId ? { countryId: listing.location.countryId } : {}),

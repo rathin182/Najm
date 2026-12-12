@@ -185,7 +185,7 @@ export function WhyNajm() {
             {s.intro && <p className="text-xl opacity-80" data-reveal>{s.intro}</p>}
           </div>
           {s.stats.length > 0 && (
-            <div className="mt-16 grid gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-16 flex justify-between gap-6 overflow-x-auto md:mt-20 md:gap-12" aria-label="Najm stats">
               {s.stats.map((stat, i) => (
                 <div key={`${stat.label}-${i}`} data-reveal>
                   {/* <p className="display-lg">{stat.value}</p> */}

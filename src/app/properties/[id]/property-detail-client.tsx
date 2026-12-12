@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Property } from "@/data/properties";
-import { ArrowLeft, BadgeCheck, Bath, BedDouble, Building2, Calendar, Car, Compass, Download, FileCheck2, Home, Layers, Mail, MapPin, Maximize, MessageCircle, Phone, Sofa, Star, Trees } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Bath, BedDouble, Building2, Calendar, Car, Compass, Download, FileCheck2, Globe, Home, Languages, Layers, Mail, MapPin, Maximize, MessageCircle, Phone, Sofa, Star, Trees } from "lucide-react";
 import { formatSAR, propertyDetails } from "@/data/properties";
 import { buildBrochureHtml } from "@/lib/brochure-template";
 import { EnquiryForm } from "@/components/site/EnquiryForm";
@@ -30,7 +30,7 @@ function AgentCard({ p, onSubmitEnquiry, onRequestCallback }: { p: Property; onS
   const phone = agent?.phone || details?.agentPhone?.trim() || (details?.agentName?.trim() ? "" : DEFAULT_AGENT.phone);
   const initial = ([...name][0] ?? "?").toUpperCase();
   return (
-    <section className="mt-4 rounded-[2rem] bg-[#FFFFFF] p-5" aria-label="Listing agent">
+    <section className="mt-4 rounded-xl bg-[#FFFFFF] p-5" aria-label="Listing agent">
       <div className="flex items-center gap-4">
         {agent?.image ? <img src={agent.image} alt={name} className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-full object-cover" /> : <span aria-hidden="true" className="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full text-2xl font-medium text-white" style={{ backgroundColor: avatarColor(name) }}>{initial}</span>}
         <div className="min-w-0 flex-1">
@@ -45,15 +45,65 @@ function AgentCard({ p, onSubmitEnquiry, onRequestCallback }: { p: Property; onS
         </div>
       </div>
       {agent?.description && <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{agent.description}</p>}
-      {agent?.languages?.length ? <p className="mt-3 text-sm text-muted-foreground"><span className="font-medium text-foreground">Languages:</span> {agent.languages.join(", ")}</p> : null}
-      <div className={`mt-4 grid gap-2 ${agent?.whatsapp ? "grid-cols-3" : "grid-cols-2"}`}>
-        {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md  px-2 text-sm font-medium hover:bg-[#F7F1E5]"><Phone className="h-4 w-4" />Call</a>}
-        {agent?.whatsapp && <a href={`https://wa.me/${agent.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-2 text-sm font-medium hover:bg-[#F7F1E5]"><MessageCircle className="h-4 w-4" />WhatsApp</a>}
-        {agent?.email && <a href={`mailto:${agent.email}`} aria-label="Email agent" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-2 text-sm font-medium hover:bg-[#F7F1E5]"><Mail className="h-4 w-4" /><span>Email</span></a>}
+      {(agent?.languages?.length ?? 0) > 0 && (
+        <div className="mt-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <Languages className="h-4 w-4 text-muted-foreground" />
+            <h3 className="text-sm font-semibold text-foreground">
+              Languages Spoken
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            {agent?.languages?.map((language, index) => (
+              <div
+                key={`${language}-${index}`}
+                className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground"
+              >
+                <Globe className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className="truncate">{language}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="mt-4 flex items-center justify-center divide-x divide-border">
+        {phone && (
+          <a
+            href={`tel:${phone.replace(/[^\d+]/g, "")}`}
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 px-2 text-sm font-medium hover:bg-[#F7F1E5]"
+          >
+            <Phone className="h-4 w-4" />
+            Call
+          </a>
+        )}
+
+        {agent?.whatsapp && (
+          <a
+            href={`https://wa.me/${agent.whatsapp.replace(/\D/g, "")}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 px-2 text-sm font-medium hover:bg-[#F7F1E5]"
+          >
+            <MessageCircle className="h-4 w-4" />
+            WhatsApp
+          </a>
+        )}
+
+        {agent?.email && (
+          <a
+            href={`mailto:${agent.email}`}
+            aria-label="Email agent"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 px-2 text-sm font-medium hover:bg-[#F7F1E5]"
+          >
+            <Mail className="h-4 w-4" />
+            Email
+          </a>
+        )}
       </div>
       <div className="mt-4 grid gap-3">
         {/* {phone && <button type="button" onClick={onRequestCallback} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-ink px-4 text-sm font-semibold text-ink-foreground hover:bg-primary"><Phone className="h-4 w-4" />Request a callback</button>} */}
-        <button type="button" onClick={onSubmitEnquiry} className="min-h-12 rounded-md px-4 text-sm font-medium hover:bg-[#EFE6D5] bg-[#F7F1E5]">Submit enquiry</button>
+        <button type="button" onClick={onSubmitEnquiry} className="min-h-12 rounded-md px-4 text-sm font-medium hover:bg-[#EFE6D5] bg-[#F7F1E5]">Request Information </button>
       </div>
     </section>
   );
@@ -95,6 +145,7 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
   const thumbnailStrip = useRef<HTMLDivElement>(null);
   const previousActive = useRef(0);
   const [related, setRelated] = useState<Property[]>([]);
+  const [usdPrice, setUsdPrice] = useState<number | null>(null);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [enquiryMode, setEnquiryMode] = useState<"enquiry" | "callback">("enquiry");
   const countedSlug = useRef("");
@@ -119,6 +170,20 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
       .then((response) => { if (!response.ok && countedSlug.current === p.id) countedSlug.current = ""; })
       .catch(() => { if (countedSlug.current === p.id) countedSlug.current = ""; });
   }, [p.id]);
+  useEffect(() => {
+    let cancelled = false;
+    const currency = (p.currencyCode || "SAR").toUpperCase();
+    if (currency === "USD") {
+      setUsdPrice(p.price);
+      return;
+    }
+    setUsdPrice(null);
+    void fetch(`/api/currency/usd?from=${encodeURIComponent(currency)}`)
+      .then(async (response) => response.ok ? response.json() as Promise<{ rate: number }> : null)
+      .then((data) => { if (!cancelled && data && Number.isFinite(data.rate)) setUsdPrice(p.price * data.rate); })
+      .catch(() => { });
+    return () => { cancelled = true; };
+  }, [p.price, p.currencyCode]);
   useEffect(() => {
     let cancelled = false;
     void fetch("/api/listings?paginated=1&page=1&pageSize=3")
@@ -202,9 +267,16 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
           </div>
           <aside className="w-full lg:sticky lg:top-28 lg:self-start">
             <div className="rounded-[2rem] bg-[#F7F1E5] p-4 shadow-soft sm:p-5">
-              <div className="flex items-baseline justify-between gap-3 px-1">
-                <span className="text-sm font-medium text-muted-foreground">Asking price</span>
-                <span className="text-2xl font-semibold tracking-tight text-primary">{formatSAR(p.price)}</span>
+              <div className="flex flex-col gap-1 px-1">
+                <span className="text-sm font-medium text-muted-foreground">
+                  Asking price
+                </span>
+                <span className="text-2xl font-semibold tracking-tight text-primary">
+                  {new Intl.NumberFormat(undefined, { style: "currency", currency: p.currencyCode || "SAR", maximumFractionDigits: 0 }).format(p.price)}
+                </span>
+                <span className="text-sm  tracking-tight text-foreground" aria-live="polite">
+                  {usdPrice !== null ? `Approx. ${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(usdPrice)} USD` : "Approx. USD conversion unavailable"}
+                </span>
               </div>
               <PaymentSummary p={p} />
               <AgentCard
@@ -250,6 +322,12 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
 
           <div className="mt-10 lg:col-start-1">
             <div className="min-w-0">
+              {[p.locationName, p.district, p.city, p.country].some(Boolean) && (
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-[#F7F1E5] px-3.5 py-1.5 text-sm font-medium text-foreground shadow-sm">
+                  <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span>{[p.locationName, p.district, p.city, p.country].filter((part, index, parts): part is string => Boolean(part) && parts.indexOf(part) === index).join(", ")}</span>
+                </div>
+              )}
               <h1 className="display-md"><span className="fancy">{p.title.split(" ")[0]}</span> {p.title.split(" ").slice(1).join(" ")}</h1>
               <p className="mt-4 text-md text-muted-foreground">{p.short}</p>
               {/* <button onClick={downloadBrochure} className="mt-6 inline-flex min-h-12 items-center gap-3 rounded-full bg-primary px-7 py-3 text-base font-medium text-primary-foreground transition-colors hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
@@ -281,6 +359,7 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
                   Built by {d.developer} and completed to {p.status === "Ready" ? "move-in condition" : `handover in ${p.year}`}, the home faces {d.facing.toLowerCase()} for balanced daylight through the day. It comes {d.furnishing.toLowerCase()}, with {d.parking} covered parking spaces and a verified title deed ({d.deed}).
                 </p>
 
+                {/* Property Plan */}
                 {(() => {
                   const plan = (p.details?.plan ?? []).filter(([label, value]) => label.trim() && value.trim());
                   const stages = plan.map(([label, value]) => {
@@ -343,6 +422,36 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
                   ) : null;
                 })()}
 
+                {/* Floor Plan */}
+                {(p.details?.floorPlans?.length || p.details?.rooms?.length || p.details?.bathrooms?.length) ? (
+                  <Block title="Floor plan" level={3}>
+                    <FloorPlanDisplay
+                      plans={p.details?.floorPlans ?? []}
+                      rooms={p.details?.rooms ?? []}
+                      bathrooms={p.details?.bathrooms ?? []}
+                    />
+                    {featureGroups.length > 0 && (
+                      <div className="mt-10 space-y-8">
+                        {featureGroups.map((group, groupIndex) => (
+                          <div key={`${group.heading}-${groupIndex}`}>
+                            <h4 className="border-b border-border pb-3 text-lg font-medium">{group.heading}</h4>
+                            <table className="w-full border-collapse text-left text-sm sm:text-base">
+                              <tbody>
+                                {group.items.map((item, itemIndex) => (
+                                  <tr key={`${item.label}-${itemIndex}`} className="border-b border-border last:border-b-0">
+                                    <th scope="row" className="w-1/2 py-4 pr-4 font-normal text-muted-foreground">{item.label}</th>
+                                    <td className="py-4 pl-4 font-medium text-foreground">{item.value}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </Block>
+                ) : null}
+
                 <Block title="Amenities" level={3}>
                   <ul className="grid gap-3 sm:grid-cols-2">
                     {p.amenities.map((value, index) => {
@@ -376,36 +485,7 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
                   </div>
                 </Block>
 
-                {(p.details?.floorPlans?.length || p.details?.rooms?.length || p.details?.bathrooms?.length) ? (
-                <Block title="Floor plan" level={3}>
-                  <FloorPlanDisplay
-                    plans={p.details?.floorPlans ?? []}
-                    rooms={p.details?.rooms ?? []}
-                    bathrooms={p.details?.bathrooms ?? []}
-                  />
-                  {featureGroups.length > 0 && (
-                    <div className="mt-10 space-y-8">
-                      {featureGroups.map((group, groupIndex) => (
-                        <div key={`${group.heading}-${groupIndex}`}>
-                          <h4 className="border-b border-border pb-3 text-lg font-medium">{group.heading}</h4>
-                          <table className="w-full border-collapse text-left text-sm sm:text-base">
-                            <tbody>
-                              {group.items.map((item, itemIndex) => (
-                                <tr key={`${item.label}-${itemIndex}`} className="border-b border-border last:border-b-0">
-                                  <th scope="row" className="w-1/2 py-4 pr-4 font-normal text-muted-foreground">{item.label}</th>
-                                  <td className="py-4 pl-4 font-medium text-foreground">{item.value}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </Block>
-                ) : null}
-
-                {p.investment && (
+                {/* {p.investment && (
                   <Block title="Investment snapshot" level={3}>
                     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                       {[
@@ -432,7 +512,7 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
                       </div>
                     </div>
                   </Block>
-                )}
+                )} */}
 
                 <Block title="Documents & compliance" level={3}>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -571,10 +651,10 @@ function PaymentSummary({ p, className = "" }: { p: Property; className?: string
   const years = p.years ? `${p.years} years` : "";
   if (!downPayment && !years) return null;
   return (
-    <div className={`mt-3 flex min-h-11 items-center justify-between rounded-md bg-[#E1DDD3] px-15 py-2 text-center text-sm font-semibold text-foreground ${className}`}>
-      <span>{downPayment} Down Payment</span>
-      {years && <span className="h-5 w-px shrink-0 bg-[#8D877C]" aria-hidden="true" />}
-      {years && <span>{years}</span>}
+    <div className={`mt-3 flex min-h-11 items-center justify-between rounded-md bg-[#EFE6D5] px-15 py-2 text-center text-md font-semibold text-foreground ${className}`}>
+      <span className="text-[#195B3B]">{downPayment}</span>
+      {years && <span className="h-5 w-px shrink-0 bg-[#195B3B]" aria-hidden="true" />}
+      {years && <span className="text-[#195B3B]">{years}</span>}
     </div>
   );
 }

@@ -12,6 +12,8 @@ export type Property = {
   id: string;
   title: string;
   city: string;
+  country?: string;
+  locationName?: string;
   district: string;
   type: "Villa" | "Apartment" | "Penthouse" | "Townhouse" | "Commercial";
   price: number;
